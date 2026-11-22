@@ -149,8 +149,9 @@ func _new_level() -> Level:
 A benchmark fails, the others continue, on:
 
 - Godot virtual method overridden in the suite or a base script: all benchmarks of the suite, found by the discovery,
-- return type other than `-> void`, unknown argument, second baseline, arguments without default not matching
-  `input`,
+- return type other than `-> void`, unknown or duplicate argument (`rounds` and `_rounds`), value of the wrong type,
+  `rounds` below 1, second baseline,
+- `input` not a function of the suite, arguments without default not matching `input`,
 - parameter key not a member, untyped member, value not matching the type,
 - script error or `push_error` in `setup()`, `input`, body or `cleanup()`.
 

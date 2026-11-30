@@ -28,7 +28,7 @@ jobs:
         godot-net: ['.Net', '']
         include:
           - godot-version: '4.8'
-            godot-status: 'beta4'
+            godot-status: 'rc1'
 
     permissions:
       actions: write

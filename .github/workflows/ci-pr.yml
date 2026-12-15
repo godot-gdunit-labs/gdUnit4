@@ -86,7 +86,7 @@ jobs:
           godot-version: ${{ matrix.godot-version }}
           godot-status: ${{ matrix.godot-status }}
           godot-net: true
-          dotnet-version: 'net9.0'
+          dotnet-version: 'net10.0'
           version: installed
           paths: |
             res://addons/gdUnit4/test/dotnet

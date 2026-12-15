@@ -23,12 +23,9 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        godot-version: ['4.7', '4.7.2']
+        godot-version: ['4.7', '4.7.2', '4.8']
         godot-status: ['stable']
         godot-net: ['.Net', '']
-        include:
-          - godot-version: '4.8'
-            godot-status: 'rc2'
 
     permissions:
       actions: write
@@ -89,7 +86,7 @@ jobs:
           godot-version: ${{ matrix.godot-version }}
           godot-status: ${{ matrix.godot-status }}
           godot-net: true
-          dotnet-version: 'net9.0'
+          dotnet-version: 'net10.0'
           version: installed
           paths: |
             res://addons/gdUnit4/test/dotnet

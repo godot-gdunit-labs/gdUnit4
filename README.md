@@ -148,6 +148,18 @@ ensure that your code is thoroughly tested and free of bugs, which can save you 
 * **Configurable Templates**  
   Customize templates for generating new test-suites
 
+### GdUnit4 Coverage - Code Coverage for GDScript
+
+Verify that your tests actually exercise the logic they claim to with
+[GdUnit4 Coverage](https://github.com/godot-gdunit-labs/gdUnit4-coverage), the code coverage plugin for GdUnit4.
+
+* **Line, Function and Branch Coverage**  
+  Coverage with real execution counts
+* **Editor Integration**  
+  Coverage gutter and line coloring right in the script editor, plus a report panel with a per-file breakdown
+* **CI Integration**  
+  LCOV export for your CI pipeline
+
 ### Continuous Integration Support
 
 * **Command Line Tool**  

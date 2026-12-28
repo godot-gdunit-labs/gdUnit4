@@ -26,6 +26,9 @@ jobs:
         godot-version: ['4.7', '4.7.2', '4.8']
         godot-status: ['stable']
         godot-net: ['.Net', '']
+        include:
+          - godot-version: '4.9'
+            godot-status: 'dev1'
 
     permissions:
       actions: write

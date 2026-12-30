@@ -28,6 +28,11 @@ func _init(output: RichTextLabel) -> void:
 	_report_formatter = GdUnitReportPanel.new()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_report_formatter.free()
+
+
 ## Applies text style flags by wrapping text in BBCode tags.[br]
 ## [br]
 ## Available styles:[br]

@@ -1123,6 +1123,9 @@ func extract_resource_path(event: GdUnitEvent) -> String:
 
 
 func collect_test_cases(item: TreeItem, tests: Array[GdUnitTestCase] = []) -> Array[GdUnitTestCase]:
+	if item == null:
+		return tests
+
 	for next in item.get_children():
 		collect_test_cases(next, tests)
 

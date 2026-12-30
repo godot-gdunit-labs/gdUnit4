@@ -76,7 +76,7 @@ func test_awaited_calls_end_before_cleanup(benchmark: String, state: State, is_a
 func test_events() -> void:
 	var benchmark_cases := GdUnitBenchmarkScanner.discover(LifecycleBenchmark)
 
-	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LifecycleBenchmark, benchmark_cases)
+	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LIFECYCLE_SUITE, benchmark_cases)
 
 	assert_array(_events).extractv(extr("type"), extr("resource_path"), extr("guid")).contains_exactly([
 		tuple(GdUnitBenchmarkEvent.Type.SUITE_BEFORE, LIFECYCLE_SUITE, ""),
@@ -119,7 +119,7 @@ func test_skipped_suite() -> void:
 	var benchmark_cases := GdUnitBenchmarkScanner.discover(SkippedSuiteBenchmark)
 	var instances := SkippedSuiteBenchmark.instances
 
-	var results := await GdUnitBenchmarkExecutor.new().execute(SkippedSuiteBenchmark, benchmark_cases)
+	var results := await GdUnitBenchmarkExecutor.new().execute(RESOURCES + "execution/SkippedSuiteBenchmark.gd", benchmark_cases)
 
 	assert_int(results[0].state).is_equal(State.SKIPPED)
 	assert_array(results[0].hints).contains_exactly(["No threads on the web"])
@@ -134,7 +134,7 @@ func test_reordered_parameters_run_the_named_combination() -> void:
 	var benchmark_cases := GdUnitBenchmarkScanner.discover(LifecycleBenchmark)
 	benchmark_cases[0].attribute_index = 1
 
-	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LifecycleBenchmark, [benchmark_cases[0]])
+	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LIFECYCLE_SUITE, [benchmark_cases[0]])
 
 	assert_str(results[0].display_name).is_equal("bench_run [size=1]")
 	assert_dict(results[0].parameters).is_equal({ "size": 1 })
@@ -144,7 +144,7 @@ func test_removed_combination_fails() -> void:
 	var benchmark_cases := GdUnitBenchmarkScanner.discover(LifecycleBenchmark)
 	benchmark_cases[1].display_name = "bench_run [size=3]"
 
-	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LifecycleBenchmark, benchmark_cases)
+	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(LIFECYCLE_SUITE, benchmark_cases)
 
 	assert_int(results[0].state).is_equal(State.MEASURED)
 	_assert_failed(results[1], ["Benchmark 'bench_run [size=3]' not found, its parameter values changed since the discovery."])
@@ -152,7 +152,7 @@ func test_removed_combination_fails() -> void:
 
 func test_removed_benchmark_fails() -> void:
 
-	var results := await GdUnitBenchmarkExecutor.new().execute(LifecycleBenchmark, [GdUnitTestCase.from(LIFECYCLE_SUITE, LIFECYCLE_SUITE, 1, "bench_removed")])
+	var results := await GdUnitBenchmarkExecutor.new().execute(LIFECYCLE_SUITE, [GdUnitTestCase.from(LIFECYCLE_SUITE, LIFECYCLE_SUITE, 1, "bench_removed")])
 
 	_assert_failed(results[0], ["Benchmark 'bench_removed()' not found, it changed since the discovery."])
 #endregion
@@ -239,13 +239,41 @@ func _assert_failed(result: GdUnitBenchmarkResult, errors: Array[String]) -> voi
 	assert_int(result.n).is_equal(0)
 
 
+#region suite can't be loaded
+func test_missing_suite() -> void:
+	await _assert_not_loaded("res://test/benchmarks/MissingBenchmark.gd")
+
+
+func test_suite_with_script_errors() -> void:
+	var path := create_temp_dir("benchmark_executor").path_join("BrokenBenchmark.gd")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("extends GdUnitBenchmarkSuite\n\n\nfunc bench_run( -> void:\n\tpass\n")
+	file.close()
+
+	await _assert_not_loaded(path)
+
+
+func _assert_not_loaded(path: String) -> void:
+	var benchmark_cases: Array[GdUnitTestCase] = [GdUnitTestCase.from(path, path, 4, "bench_run"), GdUnitTestCase.from(path, path, 8, "bench_other")]
+
+	var results := await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(path, benchmark_cases)
+
+	assert_array(results).has_size(2)
+	for result in results:
+		assert_int(result.state).is_equal(State.FAILED)
+		assert_str(result.resource_path).is_equal(path)
+		assert_str(result.error).is_equal("The suite '%s' can't be loaded, it is missing or has script errors." % path)
+	assert_array(_events).has_size(6)
+#endregion
+
+
 func _execute(script: GDScript, benchmark := "") -> Array[GdUnitBenchmarkResult]:
 	var benchmark_cases := GdUnitBenchmarkScanner.discover(script).filter(
 		func(benchmark_case: GdUnitTestCase) -> bool: return benchmark.is_empty() or benchmark_case.test_name == benchmark)
 	LifecycleBenchmark.calls.clear()
 	ErrorBenchmark.calls.clear()
 	AsyncBenchmark.calls.clear()
-	return await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(script, benchmark_cases)
+	return await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(script.resource_path, benchmark_cases)
 
 
 func _load(file_name: String) -> GDScript:

@@ -14,20 +14,27 @@ func _init(clock := GdUnitBenchmarkClock.new()) -> void:
 	_clock = clock
 
 
-func execute(script: GDScript, benchmark_cases: Array[GdUnitTestCase]) -> Array[GdUnitBenchmarkResult]:
+func execute(suite_path: String, benchmark_cases: Array[GdUnitTestCase]) -> Array[GdUnitBenchmarkResult]:
 	var signals := GdUnitBenchmarkSignals.instance()
 	var results: Array[GdUnitBenchmarkResult] = []
-	signals.benchmark_event.emit(GdUnitBenchmarkEvent.suite_before(script.resource_path))
-	_read_suite(script)
+	signals.benchmark_event.emit(GdUnitBenchmarkEvent.suite_before(suite_path))
+	var script: GDScript = GdUnitTestSuiteScanner.load_with_disabled_warnings(suite_path)
+	var is_loaded := script != null and script.can_instantiate()
+	if is_loaded:
+		_read_suite(script)
 	for benchmark_case in benchmark_cases:
-		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_before(script.resource_path, benchmark_case.guid))
-		var result := await _execute_case(script, benchmark_case)
+		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_before(suite_path, benchmark_case.guid))
+		var result := _new_result(benchmark_case)
+		if is_loaded:
+			result = await _execute_case(script, benchmark_case, result)
+		else:
+			result = _failed(result, ["The suite '%s' can't be loaded, it is missing or has script errors." % suite_path])
 		results.append(result)
-		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_after(script.resource_path, benchmark_case.guid, result))
+		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_after(suite_path, benchmark_case.guid, result))
 		await _scene_tree().process_frame
 	_configs.clear()
 	_parameters.clear()
-	signals.benchmark_event.emit(GdUnitBenchmarkEvent.suite_after(script.resource_path))
+	signals.benchmark_event.emit(GdUnitBenchmarkEvent.suite_after(suite_path))
 	return results
 
 
@@ -44,11 +51,7 @@ func _read_suite(script: GDScript) -> void:
 	_suite_errors = GdUnitBenchmarkConfig.suite_errors(script) + _configs[SETUP].errors
 
 
-func _execute_case(script: GDScript, benchmark_case: GdUnitTestCase) -> GdUnitBenchmarkResult:
-	var result := GdUnitBenchmarkResult.new()
-	result.resource_path = script.resource_path
-	result.benchmark = benchmark_case.test_name
-	result.display_name = benchmark_case.display_name
+func _execute_case(script: GDScript, benchmark_case: GdUnitTestCase, result: GdUnitBenchmarkResult) -> GdUnitBenchmarkResult:
 	if not _parameters.has(benchmark_case.test_name):
 		return _failed(result, ["Benchmark '%s()' not found, it changed since the discovery." % benchmark_case.test_name])
 
@@ -96,6 +99,14 @@ func _run(
 		GdUnitBenchmarkMeasurement.release(object)
 	suite.free()
 	return _failed(result, logger.errors()) if logger.has_errors() else result
+
+
+static func _new_result(benchmark_case: GdUnitTestCase) -> GdUnitBenchmarkResult:
+	var result := GdUnitBenchmarkResult.new()
+	result.resource_path = benchmark_case.suite_resource_path
+	result.benchmark = benchmark_case.test_name
+	result.display_name = benchmark_case.display_name
+	return result
 
 
 static func _failed(result: GdUnitBenchmarkResult, errors: PackedStringArray) -> GdUnitBenchmarkResult:

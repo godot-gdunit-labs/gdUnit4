@@ -667,6 +667,10 @@ func test_collect_test_cases() -> void:
 		.contains_exactly_in_any_order(expected_tests)
 
 
+func test_collect_test_cases_without_a_selection() -> void:
+	assert_array(_inspector.collect_test_cases(null)).is_empty()
+
+
 func test_collect_test_cases_gd_872(_do_skip := not GdUnit4CSharpApiLoader.is_api_loaded(), _skip_reason := "Do run only for Godot .Net version") -> void:
 	var tests_by_id := {}
 	var resource_path := "res://addons/gdUnit4/test/ui/parts/resources/gd_872/"

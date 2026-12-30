@@ -11,13 +11,14 @@ func execute_tests(with_debug: bool) -> void:
 	if _is_active_script_editor():
 		var cursor_line := _active_base_editor().get_caret_line()
 		#run test case?
+		var prefix := GdUnitBenchmarkScanner.BENCHMARK_PREFIX if GdUnitBenchmarkScanner.is_benchmark_suite(_active_script()) else "test_"
 		var regex := RegEx.new()
 		@warning_ignore("return_value_discarded")
-		regex.compile("(^func[ ,\t])(test_[a-zA-Z0-9_]*)")
+		regex.compile("(^func[ ,\t])(%s[a-zA-Z0-9_]*)" % prefix)
 		var result := regex.search(_active_base_editor().get_line(cursor_line))
 		if result:
 			var func_name := result.get_string(2).strip_edges()
-			if func_name.begins_with("test_"):
+			if func_name.begins_with(prefix):
 				selected_tests.append(func_name)
 
 	var tests_to_execute := _collect_tests(_active_script(), selected_tests)

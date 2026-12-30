@@ -11,7 +11,7 @@ func _init() -> void:
 	_context_menus.append(GdUnitContextMenuItem.new(
 		GdUnitCommandScriptEditorRunTests.ID,
 		"Run Tests",
-		is_test_suite.bind(true)
+		func(script: Script) -> bool: return is_test_suite.call(script, true) or GdUnitBenchmarkScanner.is_benchmark_suite(script)
 	))
 	_context_menus.append(GdUnitContextMenuItem.new(
 		GdUnitCommandScriptEditorDebugTests.ID,
@@ -29,7 +29,7 @@ func _popup_menu(_paths: PackedStringArray) -> void:
 	var current_script := EditorInterface.get_script_editor().get_current_script()
 
 	for menu_item in _context_menus:
-		if menu_item.is_visible(current_script):
+		if menu_item.is_visible(current_script) and not GdUnitCommandHandler.instance().is_command_disabled(menu_item.command_id):
 			if menu_item.shortcut():
 				add_menu_shortcut(menu_item.shortcut(), menu_item.execute.unbind(1))
 				add_context_menu_item_from_shortcut(menu_item.name, menu_item.shortcut())

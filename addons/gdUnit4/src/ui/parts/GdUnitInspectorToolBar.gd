@@ -27,6 +27,7 @@ func _ready() -> void:
 
 	GdUnitSignals.instance().gdunit_event.connect(_on_gdunit_event)
 	GdUnitSignals.instance().gdunit_settings_changed.connect(_on_settings_changed)
+	GdUnitBenchmarkSignals.instance().benchmark_event.connect(_on_benchmark_event)
 	_init_buttons()
 
 
@@ -53,21 +54,30 @@ func _init_button(button: Button, comand_id: String) -> void:
 
 
 func _on_inspector_selected(item: TreeItem) -> void:
-	var button_disabled := item == null
+	var button_disabled := item == null or command_handler.is_command_disabled(GdUnitCommandInspectorRunTests.ID)
 	_button_run.disabled = button_disabled
 	_button_run_debug.disabled = button_disabled
 
 
 func _on_gdunit_event(event: GdUnitEvent) -> void:
 	if event.type() == GdUnitEvent.SESSION_START:
-		_button_run_overall.disabled = true
-		_button_run.disabled = true
-		_button_run_debug.disabled = true
-		_button_stop.disabled = false
-		return
-	if event.type() == GdUnitEvent.SESSION_CLOSE:
-		_button_run_overall.disabled = false
-		_button_stop.disabled = true
+		_update_buttons(true)
+	elif event.type() == GdUnitEvent.SESSION_CLOSE:
+		_update_buttons(false)
+
+
+func _on_benchmark_event(event: GdUnitBenchmarkEvent) -> void:
+	if event.type == GdUnitBenchmarkEvent.Type.SESSION_START:
+		_update_buttons(true)
+	elif event.type == GdUnitBenchmarkEvent.Type.SESSION_CLOSE:
+		_update_buttons(false)
+
+
+func _update_buttons(is_running: bool) -> void:
+	_button_run_overall.disabled = is_running
+	_button_run.disabled = is_running or inspector._tree.get_selected() == null
+	_button_run_debug.disabled = _button_run.disabled
+	_button_stop.disabled = not is_running
 
 
 func _on_button_pressed(source: BaseButton) -> void:

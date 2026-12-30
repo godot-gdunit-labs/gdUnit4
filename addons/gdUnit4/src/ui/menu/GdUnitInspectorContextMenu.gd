@@ -16,6 +16,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		return
 	command_handler = GdUnitCommandHandler.instance()
+	GdUnitBenchmarkSignals.instance().benchmark_event.connect(_on_benchmark_event)
 	_setup_item(CONTEXT_MENU_RUN_ID, "Run Tests", GdUnitCommandInspectorRunTests.ID)
 	_setup_item(CONTEXT_MENU_DEBUG_ID, "Debug Tests", GdUnitCommandInspectorDebugTests.ID)
 	_setup_item(CONTEXT_MENU_RERUN_UNTIL_ID, "Run Tests Until Fail", GdUnitCommandInspectorRerunTestsUntilFailure.ID)
@@ -39,6 +40,13 @@ func enable_items() -> void:
 	set_item_disabled(CONTEXT_MENU_RUN_ID, false)
 	set_item_disabled(CONTEXT_MENU_DEBUG_ID, false)
 	set_item_disabled(CONTEXT_MENU_RERUN_UNTIL_ID, false)
+
+
+func _on_benchmark_event(event: GdUnitBenchmarkEvent) -> void:
+	if event.type == GdUnitBenchmarkEvent.Type.SESSION_START:
+		disable_items()
+	elif event.type == GdUnitBenchmarkEvent.Type.SESSION_CLOSE:
+		enable_items()
 
 
 func _on_tree_item_mouse_selected(mouse_position: Vector2, mouse_button_index: int, source: Tree) -> void:

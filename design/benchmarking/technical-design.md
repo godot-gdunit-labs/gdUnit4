@@ -36,19 +36,25 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 
 ### Touch points
 
-| File                                            | Change                                                                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core/discovery/GdUnitTestDiscoverer.gd`    | `discover_tests`: branch for benchmark suites                                                                                           |
-| `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites, renamed cases matched by line and `attribute_index`, several cases share a line                    |
-| `src/core/parse/GdFunctionArgument.gd`          | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
-| `src/core/GdUnitTestSuiteScanner.gd`            | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
-| `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--gdunit-benchmark` in help                      |
-| Editor test commands                            | Drop benchmark cases, disabled on benchmark items                                                                                       |
-| `bin/GdUnitCmdTool.gd`                          | `GdUnitBenchmarkCIRunner` on `--gdunit-benchmark`                                                                                       |
-| `bin/GdUnitCopyLog.gd`                          | Log into the latest benchmark report on `--gdunit-benchmark`, takes `-rd` into account                                                  |
-| `src/network/GdUnitServer.gd`                   | `_receive_rpc_data`: branch for `RPCGdUnitBenchmarkEvent`, disconnects the client on its `SESSION_CLOSE` like for `GdUnitEvent`         |
-| `plugin.gd`                                     | Register benchmark console and commands                                                                                                 |
-| `src/ui/parts/GdUnitInspectorTreeMainPanel.gd`  | Benchmark item types, routing by item type                                                                                              |
+| File                                                                                                 | Change                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/discovery/GdUnitTestDiscoverer.gd`                                                         | `discover_tests`: branch for benchmark suites                                                                                           |
+| `src/core/discovery/GdUnitTestDiscoverGuard.gd`                                                      | `discover`: accept benchmark suites, renamed cases matched by line and `attribute_index`, several cases share a line                    |
+| `src/core/parse/GdFunctionArgument.gd`                                                               | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
+| `src/core/GdUnitTestSuiteScanner.gd`                                                                 | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
+| `src/core/runners/GdUnitTestCIRunner.gd`                                                             | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--gdunit-benchmark` in help                      |
+| `src/core/command/GdUnitCommandTestSession.gd`                                                       | `execute` starts the runner with the tests only and keeps the benchmarks of the selection, no runner without tests                      |
+| `src/core/command/GdUnitCommandFileSystem.gd`, `GdUnitCommandScriptEditor.gd`                        | Accept benchmark suites, `bench_` functions at the cursor                                                                               |
+| `src/core/command/GdUnitCommandInspectorRerunTestsUntilFailure.gd`                                   | Drops benchmark cases, no run without tests                                                                                             |
+| `src/core/command/GdUnitCommandHandler.gd`                                                           | One run at a time, starts the benchmarks of a selection                                                                                 |
+| `src/core/command/GdUnitBaseCommand.gd`                                                              | Shortcuts run over `GdUnitCommandHandler`, before they bypassed the running flag                                                        |
+| `src/ui/parts/GdUnitInspectorToolBar.gd`, `src/ui/menu/GdUnitInspectorContextMenu.gd`                | Run commands disabled during a benchmark run                                                                                            |
+| `src/ui/menu/GdUnitEditorFileSystemContextMenuHandler.gd`, `GdUnitScriptEditorContextMenuHandler.gd` | Run entry also for benchmark suites, no run entries during a run                                                                        |
+| `bin/GdUnitCmdTool.gd`                                                                               | `GdUnitBenchmarkCIRunner` on `--gdunit-benchmark`                                                                                       |
+| `bin/GdUnitCopyLog.gd`                                                                               | Log into the latest benchmark report on `--gdunit-benchmark`, takes `-rd` into account                                                  |
+| `src/network/GdUnitServer.gd`                                                                        | `_receive_rpc_data`: branch for `RPCGdUnitBenchmarkEvent`, disconnects the client on its `SESSION_CLOSE` like for `GdUnitEvent`         |
+| `plugin.gd`                                                                                          | Register benchmark console                                                                                                              |
+| `src/ui/parts/GdUnitInspectorTreeMainPanel.gd`                                                       | Benchmark item types, routing by item type                                                                                              |
 
 `is_test_suite` stays unchanged, a benchmark suite has no `GdUnitTestSuite` in its base chain.
 
@@ -82,6 +88,7 @@ addons/gdUnit4/src/
     │   ├── GdUnitBenchmarkHtmlWriter.gd
     │   └── GdUnitBenchmarkJsonWriter.gd
     ├── runners/
+    │   ├── GdUnitBenchmarkSession.gd        # suites, report files, shared by both runners
     │   ├── GdUnitBenchmarkCIRunner.gd
     │   ├── GdUnitBenchmarkRunner.gd         # editor runner process
     │   └── GdUnitBenchmarkRunner.tscn
@@ -452,8 +459,11 @@ Editor:
 - `GdUnitCommandBenchmarkSession`: cases and port via `GdUnitRunnerConfig` to `GdUnitBenchmarkRunner.cfg`, then
   `OS.create_process` with `--no-window --path <project> res://addons/gdUnit4/src/benchmark/runners/GdUnitBenchmarkRunner.tscn`.
 - `GdUnitBenchmarkRunner`: loads the config, connects via `GdUnitTcpClient`, runs like the CI runner, sends events.
-- "Run Benchmarks", "Run all Benchmarks" collect benchmark cases of the selection or the discovery.
-- One running flag for both session kinds disables the other kind.
+- `GdUnitCommandHandler` starts the benchmarks kept by the test command: at once without tests, else when the tests closed
+  their session. Not after a stop, not for debug commands.
+- One running flag for tests and benchmarks, set from the discovery to the end of the runner process.
+- Stop kills the runner and closes the session. A crashed runner is found by its process, the server does not notice it.
+- Static variables with an initial value need `@tool` in scripts used by the editor, it does not initialize them otherwise.
 
 ## Report
 

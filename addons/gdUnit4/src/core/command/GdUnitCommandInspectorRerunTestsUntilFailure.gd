@@ -18,7 +18,9 @@ func _init() -> void:
 
 func execute(..._parameters: Array) -> void:
 	force_stop = false
-	_prepare_test_session()
+	if not _prepare_test_session():
+		is_running = false
+		return
 
 	var rerun_until_failure_count := GdUnitSettings.get_rerun_max_retries()
 	saved_flaky_settings = ProjectSettings.get_setting(GdUnitSettings.TEST_FLAKY_CHECK)
@@ -47,11 +49,13 @@ func _do_stop() -> void:
 	GdUnitSignals.instance().gdunit_event.emit(GdUnitSessionClose.new())
 
 
-func _prepare_test_session() -> void:
+func _prepare_test_session() -> bool:
 	var base_control := EditorInterface.get_base_control()
 	var inspector: GdUnitInspectorTreeMainPanel = base_control.get_meta("GdUnit4Inspector")
 	var selected_item := inspector._tree.get_selected()
 	var tests_to_execute := GdUnitBenchmarkScanner.without_benchmarks(inspector.collect_test_cases(selected_item))
+	if tests_to_execute.is_empty():
+		return false
 	var server_port: int = Engine.get_meta("gdunit_server_port")
 	var result := GdUnitRunnerConfig.new() \
 		.set_server_port(server_port) \
@@ -60,9 +64,10 @@ func _prepare_test_session() -> void:
 		.save_config()
 	if result.is_error():
 		push_error(result.error_message())
-		return
+		return false
 	# before start we have to save all scrpt changes
 	GdUnitScriptEditorControls.save_all_open_script()
+	return true
 
 
 func _on_test_event(event: GdUnitEvent) -> void:

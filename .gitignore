@@ -31,6 +31,7 @@ gdUnit4.sln.DotSettings.user
 
 # temporary generated files
 GdUnitRunner.cfg
+GdUnitBenchmarkRunner.cfg
 reports/
 
 .fake

@@ -98,7 +98,7 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 ## GdUnitBenchmarkSuite
 
 - Extends `Node`, internals prefixed `__`.
-- `setup()`, `cleanup()` empty. The executor checks the script for overrides.
+- `setup()`, `cleanup()` empty.
 - `auto_free(obj)` appends to `__auto_free`. Freed after `cleanup()`: valid nodes with `free()`, `RefCounted` by
   dropping the reference.
 
@@ -121,7 +121,8 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 
 ### Cases
 
-`discover(script)` reads `bench_*` with `GdScriptParser.get_function_descriptors`. Per function:
+`discover(script)` reads `bench_*` with `GdScriptParser.get_function_descriptors`. An abstract suite has no cases, its
+functions run in the extending suites. Per function:
 
 1. `GdUnitBenchmarkConfig` from the default arguments, names trimmed of `_`. Return type `-> void` required: entry
    `return` of `script.get_script_method_list()` with `type == TYPE_NIL` and `usage == 0`. No return type and
@@ -147,7 +148,9 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 - `is_benchmark_case(test_case)` reads the marker, used by all filters of discovered cases. Inspector items use their
   `GdUnitType`.
 - The executor reads the configuration and resolves the parameters from the script again, the combination by
-  `attribute_index`. A different combination count than the discovery fails the case.
+  `display_name`, equal names by `attribute_index`. The index alone runs the wrong combination after a changed order.
+  An unknown name fails the case.
+- `display_name` shows an object without its instance id, `<RefCounted>`. The id differs in every process.
 - Validation errors fail the case in the executor without running it. The discovery only builds the display name.
 - Values: `default_args` of `get_script_method_list()` (constants folded), `null` for others: signature text by
   `GdUnitExpressionRunner`, once. `input` stays the function name, `parameters` the text (`parameters_source`).
@@ -175,12 +178,13 @@ Shared by discovery and executor, same resolution code.
 
 `GdUnitBenchmarkExecutor.execute(script, cases)`, per case:
 
-1. Read configuration, resolve and validate parameters. Error: failed. Suite or function skipped: skipped.
-2. Create instance, set the parameter values on members, add to tree.
-3. `OS.add_logger(GdUnitBenchmarkErrorLogger)`.
-4. `await setup()` if overridden.
-5. `GdUnitBenchmarkMeasurement`.
-6. `await cleanup()` if overridden, also after errors in 4 or 5.
+1. Read configuration, resolve and validate parameters. Error: failed. Suite or function skipped: skipped, the reason
+   in `hints`.
+2. `OS.add_logger(GdUnitBenchmarkErrorLogger)`, before the member initializers run.
+3. Create instance, set the parameter values on members, add to tree.
+4. `await setup()` with its configuration arguments, unless 3 failed.
+5. `GdUnitBenchmarkMeasurement`, unless 4 failed.
+6. `await cleanup()`, also after errors.
 7. Remove logger, free `auto_free()` objects, remove and free instance.
 8. Emit `BENCHMARK_AFTER` with the `GdUnitBenchmarkResult`.
 
@@ -472,8 +476,8 @@ Godot 4.7, 4.7.1, 4.8 (`master` row of `README.md`). APIs: `Time.get_ticks_usec`
 - CI noise: spread varies between runs. Reporting only.
 - `GdUnitInspectorTreeMainPanel.gd` (1236 lines, length already suppressed) gets routing only, benchmark logic lives
   in `GdUnitBenchmarkInspectorTree`.
-- A parameter function with different results in editor and runner changes the combinations. Count check in the
-  executor, values may still differ.
+- A parameter function with different results in editor and runner changes the combinations. The executor fails a
+  combination whose name no longer exists, random values never match.
 - The overhead instance runs the member initializers of the suite a second time, outside the measurement.
 - An `await` that `is_coroutine()` misses and that is reached only after the probe call stays undetected, its sync
   round drops the state and the rest of the body runs later.

@@ -106,5 +106,9 @@ func bench_wrong_dictionary(_parameters := {"typed_lookup": [{"a": 1}]}) -> void
 	pass
 
 
+func bench_equal_names(_parameters := {"suites": [[RefCounted.new()], [RefCounted.new()]]}) -> void:
+	pass
+
+
 func _sizes(count: int) -> Dictionary:
 	return {"size": range(count)}

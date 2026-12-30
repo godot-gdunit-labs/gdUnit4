@@ -72,6 +72,11 @@ func test_discover_with_invalid_parameters() -> void:
 	])
 
 
+func test_discover_abstract_suite() -> void:
+	assert_array(_discover("discovery/AbstractBenchmark.gd")).is_empty()
+	assert_array(_discover("discovery/ExtendsAbstractBenchmark.gd")).extractv(extr("display_name")).contains_exactly(["bench_shared"])
+
+
 func test_discover_without_benchmarks() -> void:
 	assert_array(GdUnitBenchmarkScanner.discover(GdUnitBenchmarkSuite)).is_empty()
 #endregion

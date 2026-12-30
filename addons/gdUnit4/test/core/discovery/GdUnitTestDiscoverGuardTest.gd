@@ -2,6 +2,9 @@
 class_name GdUnitTestDiscoverGuardTest
 extends GdUnitTestSuite
 
+const BENCHMARK_SUITE := "res://addons/gdUnit4/test/core/discovery/resources/DiscoverExampleBenchmark.gd"
+const BENCHMARK_NAMES := ["bench_find [size=10, factor=0.5]", "bench_find [size=100, factor=0.5]", "bench_plain"]
+
 
 func test_inital() -> void:
 	var discoverer: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new())
@@ -360,6 +363,94 @@ func test_discover_on_csharp_script(_do_skip := not GdUnit4CSharpApiLoader.is_ap
 			tuple("TestCase2", "TestCase2", "gdUnit4.addons.gdUnit4.test.core.discovery.resources.DiscoverExampleTestSuite.TestCase2"),
 		])
 #endif
+
+
+#region benchmarks
+func test_discover_new_benchmark_suite() -> void:
+	var guard: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new(true))
+
+	var benchmark_cases := await discover_benchmarks(guard, load_non_cached(BENCHMARK_SUITE))
+
+	assert_array(benchmark_cases).extractv(extr("display_name")).contains_exactly(BENCHMARK_NAMES)
+	assert_dict(guard._discover_cache).contains_key_value(BENCHMARK_SUITE, benchmark_cases)
+
+
+func test_discover_moved_benchmark() -> void:
+	var guard: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new(true))
+	var script := load_non_cached(BENCHMARK_SUITE)
+	var benchmark_cases := await discover_benchmarks(guard, script)
+
+	script.source_code = script.source_code.replace("func bench_find", "\n\nfunc bench_find")
+	await discover_benchmarks(guard, script)
+
+	assert_benchmark_changes(guard, benchmark_cases, [], [])
+	assert_array(guard._discover_cache[BENCHMARK_SUITE]).extractv(extr("guid"), extr("display_name"), extr("line_number")).contains_exactly([
+		tuple(benchmark_cases[0].guid, BENCHMARK_NAMES[0], 9),
+		tuple(benchmark_cases[1].guid, BENCHMARK_NAMES[1], 9),
+		tuple(benchmark_cases[2].guid, BENCHMARK_NAMES[2], 13),
+	])
+
+
+func test_discover_renamed_benchmark_with_combinations() -> void:
+	var guard: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new(true))
+	var script := load_non_cached(BENCHMARK_SUITE)
+	var benchmark_cases := await discover_benchmarks(guard, script)
+
+	script.source_code = script.source_code.replace("bench_find", "bench_search")
+	await discover_benchmarks(guard, script)
+
+	assert_benchmark_changes(guard, [benchmark_cases[0], benchmark_cases[1]], [], [])
+	assert_array(guard._discover_cache[BENCHMARK_SUITE]).extractv(extr("guid"), extr("display_name"), extr("attribute_index")).contains_exactly([
+		tuple(benchmark_cases[0].guid, "bench_search [size=10, factor=0.5]", 0),
+		tuple(benchmark_cases[1].guid, "bench_search [size=100, factor=0.5]", 1),
+		tuple(benchmark_cases[2].guid, "bench_plain", -1),
+	])
+
+
+func test_discover_deleted_benchmark() -> void:
+	var guard: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new(true))
+	var script := load_non_cached(BENCHMARK_SUITE)
+	var benchmark_cases := await discover_benchmarks(guard, script)
+
+	script.source_code = script.source_code.replace("bench_plain", "plain")
+	await discover_benchmarks(guard, script)
+
+	assert_benchmark_changes(guard, [], [benchmark_cases[2]], [])
+
+
+func test_discover_changed_benchmark_parameters() -> void:
+	var guard: GdUnitTestDiscoverGuard = auto_free(GdUnitTestDiscoverGuard.new(true))
+	var script := load_non_cached(BENCHMARK_SUITE)
+	var benchmark_cases := await discover_benchmarks(guard, script)
+
+	script.source_code = script.source_code.replace("[10, 100]", "[10, 200, 300]")
+	await discover_benchmarks(guard, script)
+
+	assert_benchmark_changes(
+		guard, [], [benchmark_cases[1]], ["bench_find [size=200, factor=0.5]", "bench_find [size=300, factor=0.5]"])
+
+
+func discover_benchmarks(guard: GdUnitTestDiscoverGuard, script: Script) -> Array[GdUnitTestCase]:
+	var discovered_cases: Array[GdUnitTestCase] = []
+	await guard.discover(
+		script,
+		func(benchmark_case: GdUnitTestCase) -> void:
+			guard.sync_test_added(benchmark_case)
+			discovered_cases.append(benchmark_case)
+	)
+	return discovered_cases
+
+
+func assert_benchmark_changes(
+	guard: GdUnitTestDiscoverGuard,
+	changed: Array[GdUnitTestCase],
+	deleted: Array[GdUnitTestCase],
+	added_names: Array[String]) -> void:
+
+	assert_array(guard._discovered_changes["changed_tests"]).contains_exactly(changed)
+	assert_array(guard._discovered_changes["deleted_tests"]).contains_exactly(deleted)
+	assert_array(guard._discovered_changes["added_tests"]).extractv(extr("display_name")).contains_exactly(added_names)
+#endregion
 
 
 # we need to load the scripts freshly uncached because of script changes during test execution

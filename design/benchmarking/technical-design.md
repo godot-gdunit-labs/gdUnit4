@@ -39,7 +39,7 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 | File                                            | Change                                                                                                                                  |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/core/discovery/GdUnitTestDiscoverer.gd`    | `discover_tests`: branch for benchmark suites                                                                                           |
-| `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites                                                                                                     |
+| `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites, renamed cases matched by line and `attribute_index`, several cases share a line                    |
 | `src/core/parse/GdFunctionArgument.gd`          | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
 | `src/core/GdUnitTestSuiteScanner.gd`            | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
 | `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--benchmark` in help                             |
@@ -109,10 +109,15 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 1. `GdUnitTestDiscoverer.run()` scans the lookup folders, the CI runners the paths of `-a`.
 2. `_load_is_test_suite` returns the script on `is_test_suite` or `GdUnitBenchmarkScanner.is_benchmark_suite`.
 3. `discover_tests` calls `GdUnitBenchmarkScanner.discover(script)` for benchmark suites.
-4. GUID restore, `GdUnitTestDiscoverSink`, guard change detection: unchanged.
+4. GUID restore and `GdUnitTestDiscoverSink` unchanged, change detection of the guard: see "Touch points".
 
 `is_benchmark_suite` walks the base chain like `is_test_suite`, looking for `GdUnitBenchmarkSuite`.
-`load_with_disabled_warnings` disables `unused_parameter` next to `unsafe_method_access`.
+`load_with_disabled_warnings` disables `unused_parameter` next to `unsafe_method_access`:
+
+- GDScript reads changed warning levels on `ProjectSettings.settings_changed`, which Godot emits at the end of the
+  frame. Set, load, restore in one frame still reports the warning (Godot 4.7, 4.7.2, 4.8).
+- The scanner emits `settings_changed` after each change, about 30 µs, so the levels apply at once.
+- Not in the editor process: without an active debugger GDScript reports no warnings.
 
 ### Cases
 
@@ -133,7 +138,7 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 | ----------------- | ------------------------------------------------- |
 | `test_name`       | `bench_find`                                      |
 | `display_name`    | `bench_find [size=10]`                            |
-| `attribute_index` | Combination index                                 |
+| `attribute_index` | Combination index, `-1` without `parameters`      |
 | `line_number`     | Function line                                     |
 | `metadata`        | `{"benchmark": true}`                             |
 

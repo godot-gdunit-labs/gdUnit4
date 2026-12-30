@@ -285,9 +285,8 @@ func as_array(value: String) -> Array:
 
 	if value.begins_with("Array("):
 		value = value.lstrip("Array(").rstrip(")")
-	if value.begins_with("["):
-		return str_to_var(value)
-	return []
+	var array: Variant = str_to_var(value)
+	return array if array is Array else []
 
 
 func as_dictionary(value: String) -> Dictionary:
@@ -295,6 +294,5 @@ func as_dictionary(value: String) -> Dictionary:
 		return {}
 	if value.begins_with("Dictionary("):
 		value = value.lstrip("Dictionary(").rstrip(")")
-	if value.begins_with("{"):
-		return str_to_var(value)
-	return {}
+	var dictionary: Variant = str_to_var(value)
+	return dictionary if dictionary is Dictionary else {}

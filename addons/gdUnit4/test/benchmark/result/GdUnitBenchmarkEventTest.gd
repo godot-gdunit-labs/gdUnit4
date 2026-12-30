@@ -49,7 +49,7 @@ func test_benchmark_before() -> void:
 
 func test_benchmark_after() -> void:
 	var guid := GdUnitGUID.new()
-	var event := GdUnitBenchmarkEvent.benchmark_after(RESOURCE_PATH, guid, _result())
+	var event := GdUnitBenchmarkEvent.benchmark_after(RESOURCE_PATH, guid, _result(), 1200)
 
 	var restored := _round_trip(event)
 
@@ -58,6 +58,7 @@ func test_benchmark_after() -> void:
 	assert_bool(GdUnitGUID.new(restored.guid).equals(guid)).is_true()
 	assert_object(restored.environment).is_null()
 	assert_that(restored.result).is_equal(event.result)
+	assert_int(restored.elapsed_time).is_equal(1200)
 	assert_dict(restored.result.parameters).is_equal({ "size": 10 })
 
 

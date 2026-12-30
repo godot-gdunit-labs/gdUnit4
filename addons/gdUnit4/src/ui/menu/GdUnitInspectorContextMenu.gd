@@ -42,6 +42,13 @@ func enable_items() -> void:
 	set_item_disabled(CONTEXT_MENU_RERUN_UNTIL_ID, false)
 
 
+## Benchmarks can only be run, debugging and running until failure are for tests.
+func update_test_items(is_benchmark: bool) -> void:
+	var is_disabled := is_benchmark or is_item_disabled(CONTEXT_MENU_RUN_ID)
+	set_item_disabled(CONTEXT_MENU_DEBUG_ID, is_disabled)
+	set_item_disabled(CONTEXT_MENU_RERUN_UNTIL_ID, is_disabled)
+
+
 func _on_benchmark_event(event: GdUnitBenchmarkEvent) -> void:
 	if event.type == GdUnitBenchmarkEvent.Type.SESSION_START:
 		disable_items()

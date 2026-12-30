@@ -56,7 +56,7 @@ func _init_button(button: Button, comand_id: String) -> void:
 func _on_inspector_selected(item: TreeItem) -> void:
 	var button_disabled := item == null or command_handler.is_command_disabled(GdUnitCommandInspectorRunTests.ID)
 	_button_run.disabled = button_disabled
-	_button_run_debug.disabled = button_disabled
+	_button_run_debug.disabled = button_disabled or inspector.is_benchmark_item(item)
 
 
 func _on_gdunit_event(event: GdUnitEvent) -> void:
@@ -75,8 +75,9 @@ func _on_benchmark_event(event: GdUnitBenchmarkEvent) -> void:
 
 func _update_buttons(is_running: bool) -> void:
 	_button_run_overall.disabled = is_running
-	_button_run.disabled = is_running or inspector._tree.get_selected() == null
-	_button_run_debug.disabled = _button_run.disabled
+	var selected := inspector._tree.get_selected()
+	_button_run.disabled = is_running or selected == null
+	_button_run_debug.disabled = _button_run.disabled or inspector.is_benchmark_item(selected)
 	_button_stop.disabled = not is_running
 
 

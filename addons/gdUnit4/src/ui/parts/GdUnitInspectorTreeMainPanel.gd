@@ -10,6 +10,8 @@ enum GdUnitType {
 	TEST_SUITE,
 	TEST_CASE,
 	TEST_GROUP,
+	BENCHMARK_SUITE,
+	BENCHMARK,
 }
 
 const META_GDUNIT_PROGRESS_COUNT_MAX := "gdUnit_progress_count_max"
@@ -24,6 +26,10 @@ const META_GDUNIT_ORPHAN := "gdUnit_orphan"
 const META_GDUNIT_EXECUTION_TIME := "gdUnit_execution_time"
 const META_GDUNIT_ORIGINAL_INDEX = "gdunit_original_index"
 const STATE = GdUnitInspectorTreeConstants.STATE
+const BENCHMARK_TYPES: Dictionary[GdUnitType, GdUnitType] = {
+	GdUnitType.TEST_SUITE: GdUnitType.BENCHMARK_SUITE,
+	GdUnitType.TEST_CASE: GdUnitType.BENCHMARK,
+}
 
 # loading tree icons
 var _icon_gd_script: Texture2D
@@ -33,6 +39,7 @@ var _tree_root: TreeItem
 var _current_selected_item: TreeItem = null
 var _current_tree_view_mode := GdUnitSettings.get_inspector_tree_view_mode()
 var _run_test_recovery := true
+var _benchmark_tree := GdUnitBenchmarkInspectorTree.new()
 
 @onready var _tree: Tree = %Tree
 @onready var _report_panel: GdUnitReportPanel = %report
@@ -55,6 +62,7 @@ func _ready() -> void:
 	GdUnitSignals.instance().gdunit_test_discover_added.connect(on_test_case_discover_added)
 	GdUnitSignals.instance().gdunit_test_discover_deleted.connect(on_test_case_discover_deleted)
 	GdUnitSignals.instance().gdunit_test_discover_modified.connect(on_test_case_discover_modified)
+	GdUnitBenchmarkSignals.instance().benchmark_event.connect(_on_benchmark_event)
 	if _run_test_recovery:
 		GdUnitTestDiscoverer.restore_last_session()
 
@@ -194,6 +202,19 @@ func is_test_group(item: TreeItem) -> bool:
 
 func is_folder(item: TreeItem) -> bool:
 	return item.has_meta(META_GDUNIT_TYPE) and item.get_meta(META_GDUNIT_TYPE) == GdUnitType.FOLDER
+
+
+func is_benchmark_suite(item: TreeItem) -> bool:
+	return get_item_type(item) == GdUnitType.BENCHMARK_SUITE
+
+
+func is_benchmark(item: TreeItem) -> bool:
+	return get_item_type(item) == GdUnitType.BENCHMARK
+
+
+## Returns whether the item is a benchmark or a benchmark suite.
+func is_benchmark_item(item: TreeItem) -> bool:
+	return is_benchmark(item) or is_benchmark_suite(item)
 
 
 func is_test_id(item: TreeItem, id: GdUnitGUID) -> bool:
@@ -427,7 +448,7 @@ func flatmap_folders(parent: TreeItem) -> Dictionary:
 			# Collect direct children of this folder
 			var children: Array[TreeItem] = []
 			for child in item.get_children():
-				if is_test_suite(child):
+				if is_test_suite(child) or is_benchmark_suite(child):
 					children.append(child)
 
 			# Add children to existing path or create new entry
@@ -484,6 +505,9 @@ func reset_tree_state(parent: TreeItem) -> void:
 		test_counters_changed.emit(0, 0, STATE.INITIAL)
 
 	for item in parent.get_children():
+		# Benchmarks and folders without tests keep the results of the last benchmark run
+		if not is_test_case(item) and get_total_child_count(item) == 0:
+			continue
 		set_state_initial(item, get_item_type(item))
 		reset_tree_state(item)
 
@@ -518,6 +542,8 @@ func set_state_initial(item: TreeItem, type: GdUnitType) -> void:
 	item.set_expand_right(0, true)
 
 	item.set_text(1, "")
+	# The column grows with the time
+	item.set_text_overrun_behavior(1, TextServer.OVERRUN_NO_TRIMMING)
 	item.set_expand_right(1, true)
 	item.set_tooltip_text(1, "")
 	item.set_meta(META_GDUNIT_TYPE, type)
@@ -529,6 +555,8 @@ func set_state_initial(item: TreeItem, type: GdUnitType) -> void:
 	item.remove_meta(META_GDUNIT_ORPHAN)
 
 	set_item_state(item, STATE.INITIAL)
+	if is_benchmark_item(item):
+		_benchmark_tree.set_initial(item)
 
 
 func set_state_running(item: TreeItem) -> void:
@@ -741,17 +769,19 @@ func update_test_case(event: GdUnitEvent) -> void:
 
 
 func create_item(parent: TreeItem, test: GdUnitTestCase, item_name: String, type: GdUnitType) -> TreeItem:
+	if GdUnitBenchmarkScanner.is_benchmark_case(test):
+		type = BENCHMARK_TYPES.get(type, type)
 	var item := _tree.create_item(parent)
 	item.collapsed = true
 	item.set_meta(META_GDUNIT_ORIGINAL_INDEX, item.get_index())
 	item.set_text(0, item_name)
 	match type:
-		GdUnitType.TEST_CASE:
+		GdUnitType.TEST_CASE, GdUnitType.BENCHMARK:
 			item.set_meta(META_TEST_CASE, test)
 		GdUnitType.TEST_GROUP:
 			# We need to create a copy of the test record meta with a new uniqe guid
 			item.set_meta(META_TEST_CASE, GdUnitTestCase.from(test.suite_resource_path, test.source_file, test.line_number, test.test_name))
-		GdUnitType.TEST_SUITE:
+		GdUnitType.TEST_SUITE, GdUnitType.BENCHMARK_SUITE:
 			# We need to create a copy of the test record meta with a new uniqe guid
 			item.set_meta(META_TEST_CASE, GdUnitTestCase.from(test.suite_resource_path, test.source_file, test.line_number, test.suite_name))
 
@@ -851,7 +881,10 @@ func update_item_total_counter(item: TreeItem) -> void:
 func get_total_child_count(item: TreeItem) -> int:
 	var total_count := 0
 	for child in item.get_children():
-		total_count += child.get_meta(META_GDUNIT_PROGRESS_COUNT_MAX) if child.has_meta(META_GDUNIT_PROGRESS_COUNT_MAX) else 1
+		if child.has_meta(META_GDUNIT_PROGRESS_COUNT_MAX):
+			total_count += child.get_meta(META_GDUNIT_PROGRESS_COUNT_MAX)
+		elif is_test_case(child):
+			total_count += 1
 	return total_count
 
 
@@ -922,7 +955,7 @@ func recalculate_counters(parent: TreeItem) -> void:
 func update_item_elapsed_time_counter_recursive(item: TreeItem, elapsed_time: int) -> void:
 	if item == _tree_root:
 		return
-	if is_folder(item) or is_test_group(item):
+	if is_folder(item) or is_test_group(item) or is_benchmark_suite(item):
 		elapsed_time = get_item_children_elapsed_time(item)
 
 	item.set_text(1, "%s" % LocalTime.elapsed(elapsed_time))
@@ -990,6 +1023,9 @@ func on_test_case_discover_added(test_case: GdUnitTestCase) -> void:
 	var index := parts.find(test_root_folder)
 	if index != -1:
 		parts = parts.slice(index + 1)
+	# Benchmarks with parameters are not grouped by function
+	if GdUnitBenchmarkScanner.is_benchmark_case(test_case) and test_case.test_name != test_case.display_name:
+		parts.remove_at(parts.size() - 2)
 
 	match _current_tree_view_mode:
 		GdUnitInspectorTreeConstants.TreeViewMode.FLAT:
@@ -1003,7 +1039,8 @@ func create_items_tree_mode_tree(test_case: GdUnitTestCase, parts: PackedStringA
 	var is_suite_assigned := false
 	var suite_name := test_case.suite_name.split(".")[-1]
 	for item_name in parts:
-		var next := _find_tree_item(parent, item_name)
+		# Benchmarks of a suite can have equal names
+		var next := null if is_benchmark_suite(parent) else _find_tree_item(parent, item_name)
 		if next != null:
 			parent = next
 			continue
@@ -1022,8 +1059,9 @@ func create_items_tree_mode_tree(test_case: GdUnitTestCase, parts: PackedStringA
 
 
 func create_items_tree_mode_flat(test_case: GdUnitTestCase, parts: PackedStringArray) -> void:
+	var is_grouped := test_case.test_name != test_case.display_name and not GdUnitBenchmarkScanner.is_benchmark_case(test_case)
 	# All parts except the last two (suite name and test name/display name)
-	var slice_index := -2 if parts[-1] == test_case.test_name else -3
+	var slice_index := -3 if is_grouped else -2
 	var path_parts := parts.slice(0, slice_index)
 	var folder_path := "/".join(path_parts)
 
@@ -1042,7 +1080,7 @@ func create_items_tree_mode_flat(test_case: GdUnitTestCase, parts: PackedStringA
 		suite_item = create_item(folder_item, test_case, test_case.suite_name, GdUnitType.TEST_SUITE)
 
 	# Add test case or group under the suite
-	if test_case.test_name != test_case.display_name:
+	if is_grouped:
 		# It's a parameterized test group
 		var group_item := _find_tree_item(suite_item, test_case.test_name)
 		if group_item == null:
@@ -1057,6 +1095,8 @@ func on_test_case_discover_deleted(test_case: GdUnitTestCase) -> void:
 	if item != null:
 		var parent := item.get_parent()
 		parent.remove_child(item)
+		if is_benchmark(item):
+			return
 
 		# update the cached counters
 		var item_success_count: int = item.get_meta(META_GDUNIT_SUCCESS_TESTS)
@@ -1129,12 +1169,34 @@ func collect_test_cases(item: TreeItem, tests: Array[GdUnitTestCase] = []) -> Ar
 	for next in item.get_children():
 		collect_test_cases(next, tests)
 
-	if is_test_case(item):
+	if is_test_case(item) or is_benchmark(item):
 		var test: GdUnitTestCase = item.get_meta(META_TEST_CASE)
 		if not tests.has(test):
 			tests.append(test)
 
 	return tests
+
+
+## Returns the benchmarks and their suites below the item.
+func collect_benchmark_items(parent: TreeItem) -> Array[TreeItem]:
+	var items: Array[TreeItem] = []
+	for item in parent.get_children():
+		items.append_array(collect_benchmark_items(item))
+		if is_benchmark_item(item):
+			items.append(item)
+	return items
+
+
+## Drops the results of the last benchmark run, folders keep the time of their tests.
+func reset_benchmarks() -> void:
+	for item in collect_benchmark_items(_tree_root):
+		set_state_initial(item, get_item_type(item))
+		var parent := item.get_parent()
+		while is_folder(parent):
+			var elapsed_time := get_item_children_elapsed_time(parent)
+			parent.set_meta(META_GDUNIT_EXECUTION_TIME, elapsed_time)
+			parent.set_text(1, "" if elapsed_time == 0 else LocalTime.elapsed(elapsed_time))
+			parent = parent.get_parent()
 
 
 func test_session_start() -> void:
@@ -1158,13 +1220,16 @@ func test_session_stop() -> void:
 # ###############################################################################
 func _on_tree_item_mouse_selected(mouse_position: Vector2, mouse_button_index: int) -> void:
 	if mouse_button_index == MOUSE_BUTTON_RIGHT:
+		_context_menu.update_test_items(is_benchmark_item(_tree.get_selected()))
 		_context_menu.position = get_screen_position() + mouse_position
 		_context_menu.popup()
 
 
 func _on_tree_item_selected() -> void:
 	_current_selected_item = _tree.get_selected()
-	var reports := get_item_reports(_current_selected_item)
+	var reports := (GdUnitBenchmarkInspectorTree.reports_of(_current_selected_item)
+		if is_benchmark(_current_selected_item)
+		else get_item_reports(_current_selected_item))
 	_report_panel.show_report(reports)
 	tree_item_selected.emit(_current_selected_item)
 
@@ -1226,6 +1291,33 @@ func _on_gdunit_event(event: GdUnitEvent) -> void:
 
 		GdUnitEvent.SESSION_CLOSE:
 			await test_session_stop()
+			set_process(false)
+
+
+func _on_benchmark_event(event: GdUnitBenchmarkEvent) -> void:
+	match event.type:
+		GdUnitBenchmarkEvent.Type.SESSION_START:
+			_report_panel.clear()
+			reset_benchmarks()
+			set_process(true)
+
+		GdUnitBenchmarkEvent.Type.BENCHMARK_BEFORE:
+			var item := _find_tree_item_by_id(_tree_root, GdUnitGUID.new(event.guid))
+			if item != null:
+				_benchmark_tree.set_running(item)
+				do_collapse_parent(item)
+				_tree.scroll_to_item(item, true)
+
+		GdUnitBenchmarkEvent.Type.BENCHMARK_AFTER:
+			var item := _find_tree_item_by_id(_tree_root, GdUnitGUID.new(event.guid))
+			if item != null:
+				update_item_elapsed_time_counter_recursive(item, event.elapsed_time)
+				_benchmark_tree.set_result(item, event.result)
+
+		GdUnitBenchmarkEvent.Type.SESSION_CLOSE:
+			for item in collect_benchmark_items(_tree_root):
+				_benchmark_tree.abort_running(item)
+			select_item(_current_selected_item)
 			set_process(false)
 
 

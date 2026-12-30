@@ -88,6 +88,9 @@ func test_events() -> void:
 	])
 	assert_object(_events[2].result).is_same(results[0])
 	assert_object(_events[4].result).is_same(results[1])
+	# five calls of 50 ms per size: two for the calibration, warmup and two rounds
+	assert_int(_events[2].elapsed_time).is_equal(250)
+	assert_int(_events[4].elapsed_time).is_equal(500)
 #endregion
 
 

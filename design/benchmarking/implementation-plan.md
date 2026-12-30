@@ -30,7 +30,7 @@ Feature issue: #1532.
 | 13   | #1545 | Command line runner               | 10, 12     | #1583 |
 | 14   | #1546 | Transport to the editor           | 2          | #1584 |
 | 15   | #1547 | Editor run                        | 13, 14     | #1585 |
-| 16   | #1548 | Benchmark console                 | 11, 15     |       |
+| 16   | #1548 | Benchmark console                 | 11, 15     | #1586 |
 | 17   | #1549 | Inspector                         | 7, 15      |       |
 | 18   | #1550 | User documentation                | 13, 16, 17 |       |
 | 19   | #1551 | Benchmarks of GdUnit4 itself      | 13         |       |

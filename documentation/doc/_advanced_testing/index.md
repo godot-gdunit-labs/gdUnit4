@@ -31,3 +31,4 @@ Here's a list of advanced techniques we currently have available:<br>
 * [Testing Scenes]({{site.baseurl}}/advanced_testing/sceneRunner/#scene-runner)<br>
 * [Orphan Nodes or Leaking Memory]({{site.baseurl}}/advanced_testing/orphan/#orphan-nodes-or-leaking-memory)<br>
 * [Command Line Tool]({{site.baseurl}}/advanced_testing/cmd/#command-line-tool)<br>
+* [Benchmarks]({{site.baseurl}}/advanced_testing/benchmarking/#benchmarks)<br>

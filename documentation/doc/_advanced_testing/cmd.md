@@ -206,6 +206,44 @@ You can control the created reports by advanced options.
 
 To get an overview of all advanced options use `--help-advanced`.
 
+## Run Benchmarks
+
+Add `--gdunit-benchmark` to run the [benchmarks]({{site.baseurl}}/advanced_testing/benchmarking/#benchmarks) of your project instead of the tests.
+
+{% tabs cmd_1 %}
+{% tab cmd_1 Unix/Linix %}
+
+```shell
+# runs all benchmark suites located under the directory '/myProject/test/benchmarks'
+./addons/gdUnit4/runtest.sh --gdunit-benchmark -a /myProject/test/benchmarks
+```
+
+{% endtab %}
+{% tab cmd_1 Windows %}
+
+```shell
+# runs all benchmark suites located under the directory '/myProject/test/benchmarks'
+./addons/gdUnit4/runtest --gdunit-benchmark -a /myProject/test/benchmarks
+```
+
+{% endtab %}
+{% endtabs %}
+
+You can combine it with the following options, they work in the same way as for tests:
+
+```bash
+[-a, --add]                             Adds the given benchmark suite or directory to the execution pipeline.
+  -a <directory|path of benchmark suite>
+[-i, --ignore]                          Adds the given benchmark suite or benchmark to the ignore list.
+  -i <suite_name|suite_name:benchmark_name>
+[-rd, --report-directory]               Specifies the output directory in which the reports are to be written. The default is res://reports/.
+  -rd <directory>
+[-rc, --report-count]                   Specifies how many reports are saved before they are deleted. The default is 20.
+  -rc <count>
+```
+
+The exit code is `0` if all benchmarks are measured or skipped and `100` if a benchmark fails. A failed benchmark does not stop the run.
+
 ## Headless Mode
 
 You can run your tests in headless mode, for example on a CI server without a display.

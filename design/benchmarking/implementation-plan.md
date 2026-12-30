@@ -25,7 +25,7 @@ Feature issue: #1532.
 | 8    | #1540 | Executor lifecycle                | 2, 7       | #1578 |
 | 9    | #1541 | Measurement                       | 8          | #1579 |
 | 10   | #1542 | Async benchmarks                  | 9          | #1580 |
-| 11   | #1543 | Text report                       | 2          |       |
+| 11   | #1543 | Text report                       | 2          | #1581 |
 | 12   | #1544 | Report files                      | 11         |       |
 | 13   | #1545 | Command line runner               | 10, 12     |       |
 | 14   | #1546 | Transport to the editor           | 2          |       |

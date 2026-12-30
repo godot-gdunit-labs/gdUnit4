@@ -76,6 +76,7 @@ addons/gdUnit4/src/
     ├── report/
     │   ├── GdUnitBenchmarkTable.gd
     │   ├── GdUnitBenchmarkTextReport.gd
+    │   ├── GdUnitBenchmarkReportFiles.gd    # folder, history, all writers
     │   ├── GdUnitBenchmarkMarkdownWriter.gd
     │   ├── GdUnitBenchmarkCsvWriter.gd
     │   ├── GdUnitBenchmarkHtmlWriter.gd
@@ -460,8 +461,11 @@ Editor:
   - Parameter values: line breaks as space, cut after 40 characters.
 - `GdUnitBenchmarkTextReport`: header, tables, hints, legend. Used by console, CI, editor console. Hints come from the
   result fields (`outliers`, `overhead_ns`, `is_async`, `error`), the stored `hints` hold the skip reason.
-- Writers: `report.md`, `report.html`, `report.csv`, `results.json`. `GdUnitFileAccess` creates
-  `reports/benchmark_<n>/`, removes folders above `-rc`.
+- `GdUnitBenchmarkReportFiles`: creates `reports/benchmark_<n>/`, one writer per file, removes the oldest folders above
+  `-rc`. Only numbered folders count, a folder like `benchmark_data` stays.
+- `.gdignore` in every report folder, Godot would import the CSV file as a translation.
+- Writers: `report.md`, `report.html` (single page), `report.csv` (nanoseconds, parameter columns with prefix
+  `parameter_`), `results.json`.
 - `GdUnitBenchmarkConsole`: bottom panel tab, `RichTextLabel` with monospace font, rebuilt on `BENCHMARK_AFTER`, hints
   and legend on `SESSION_CLOSE`.
 

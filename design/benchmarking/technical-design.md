@@ -42,10 +42,10 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 | `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites, renamed cases matched by line and `attribute_index`, several cases share a line                    |
 | `src/core/parse/GdFunctionArgument.gd`          | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
 | `src/core/GdUnitTestSuiteScanner.gd`            | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
-| `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--benchmark` in help                             |
+| `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--gdunit-benchmark` in help                      |
 | Editor test commands                            | Drop benchmark cases, disabled on benchmark items                                                                                       |
-| `bin/GdUnitCmdTool.gd`                          | `GdUnitBenchmarkCIRunner` on `--benchmark`                                                                                              |
-| `bin/GdUnitCopyLog.gd`                          | Log into the latest benchmark report on `--benchmark`                                                                                   |
+| `bin/GdUnitCmdTool.gd`                          | `GdUnitBenchmarkCIRunner` on `--gdunit-benchmark`                                                                                       |
+| `bin/GdUnitCopyLog.gd`                          | Log into the latest benchmark report on `--gdunit-benchmark`, takes `-rd` into account                                                  |
 | `src/network/GdUnitServer.gd`                   | `_receive_rpc_data`: branch for `RPCGdUnitBenchmarkEvent`, disconnects the client on its `SESSION_CLOSE` like for `GdUnitEvent`         |
 | `plugin.gd`                                     | Register benchmark console and commands                                                                                                 |
 | `src/ui/parts/GdUnitInspectorTreeMainPanel.gd`  | Benchmark item types, routing by item type                                                                                              |
@@ -437,11 +437,15 @@ Editor runner: every event as `RPCGdUnitBenchmarkEvent` over the editor TCP conn
 
 Command line:
 
-- `GdUnitCmdTool._initialize`: `--benchmark` in `OS.get_cmdline_args()` adds `GdUnitBenchmarkCIRunner` instead of
+- `GdUnitCmdTool._initialize`: `--gdunit-benchmark` in `OS.get_cmdline_args()` adds `GdUnitBenchmarkCIRunner` instead of
   `GdUnitTestCIRunner`. `runtest.sh` unchanged.
-- `GdUnitBenchmarkCIRunner`: options via `CmdArgumentParser`, shared walk keeping benchmark cases, executor per suite,
-  text report, files.
-- Exit codes: `RETURN_SUCCESS`, `RETURN_ERROR` of the test runner.
+- `--benchmark` is unfit: an option of Godot itself, never part of `OS.get_cmdline_args()` (Godot 4.7, 4.7.2, 4.8).
+- `GdUnitBenchmarkCIRunner`: options via `CmdArgumentParser`, shared walk, every benchmark suite once, one executor,
+  text report, files. Starts one frame after `_ready`, the root rejects suites before.
+- `-c` is accepted without effect, gdUnit4-action always adds it.
+- `-i` matches suite name or suite path, also for inherited benchmarks.
+- Exit codes: `RETURN_SUCCESS`, `RETURN_ERROR` of the test runner. `RETURN_ERROR` also on unknown options and on script
+  errors while loading the suites, then nothing runs.
 
 Editor:
 
@@ -494,4 +498,4 @@ Godot 4.7, 4.7.1, 4.8 (`master` row of `README.md`). APIs: `Time.get_ticks_usec`
 - The overhead instance runs the member initializers of the suite a second time, outside the measurement.
 - An `await` that `is_coroutine()` misses and that is reached only after the probe call stays undetected, its sync
   round drops the state and the rest of the body runs later.
-- `--benchmark` is unknown to older GdUnit4 versions.
+- `--gdunit-benchmark` is unknown to older GdUnit4 versions.

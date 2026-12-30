@@ -244,3 +244,9 @@ func test_free_runner_without_registered_session_runner() -> void:
 	Engine.set_meta(GdUnitSettings.GDUNIT_RUNNER, session_runner)
 	assert_bool(has_runner).is_false()
 #endregion
+
+
+func test_help_lists_benchmark_option() -> void:
+	var runner: GdUnitTestCIRunner = auto_free(GdUnitTestCIRunner.new())
+
+	assert_object(runner._cmd_options.get_option(GdUnitBenchmarkCIRunner.OPTION)).is_not_null()

@@ -54,6 +54,11 @@ var _cmd_options := CmdOptions.new([
 			true
 		),
 		CmdOption.new(
+			GdUnitBenchmarkCIRunner.OPTION,
+			"%s -help" % GdUnitBenchmarkCIRunner.OPTION,
+			"Runs benchmarks instead of tests, has its own options."
+		),
+		CmdOption.new(
 			"-help", "",
 			"Shows this help message."
 		),

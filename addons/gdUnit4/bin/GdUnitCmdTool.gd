@@ -1,12 +1,15 @@
 #!/usr/bin/env -S godot -s
 extends SceneTree
 
-var _cli_runner: GdUnitTestCIRunner
+var _cli_runner: Node
 
 
 func _initialize() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
-	_cli_runner = GdUnitTestCIRunner.new()
+	if OS.get_cmdline_args().has(GdUnitBenchmarkCIRunner.OPTION):
+		_cli_runner = GdUnitBenchmarkCIRunner.new()
+	else:
+		_cli_runner = GdUnitTestCIRunner.new()
 	root.add_child(_cli_runner)
 
 

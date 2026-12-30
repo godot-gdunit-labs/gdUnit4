@@ -162,7 +162,7 @@ func discover(script: Script, discover_sink: Callable = default_discover_sink) -
 		_discovered_changes["deleted_tests"] = Array([], TYPE_OBJECT, "RefCounted", GdUnitTestCase)
 		_discovered_changes["added_tests"] = Array([], TYPE_OBJECT, "RefCounted", GdUnitTestCase)
 
-	if GdUnitTestSuiteScanner.is_test_suite(script):
+	if GdUnitTestSuiteScanner.is_test_suite(script) or GdUnitBenchmarkScanner.is_benchmark_suite(script):
 		# for cs scripts we need to recomplie before discover new tests
 		if script.get_class() == "CSharpScript":
 			await rebuild_project(script)
@@ -215,7 +215,7 @@ func sync_moved_tests(source_file: String, discovered_tests: Array[GdUnitTestCas
 ## Synchronizes renamed tests between discover cycles.[br]
 ## [br]
 ## A test is considered renamed when:[br]
-## - It has the same line number[br]
+## - It has the same line number and attribute index[br]
 ## - But a different name[br]
 ## [br]
 ## [param source_file] suite source path[br]
@@ -282,7 +282,7 @@ func sync_added_tests(source_file: String, discovered_tests: Array[GdUnitTestCas
 
 
 func is_test_renamed(left: GdUnitTestCase, right: GdUnitTestCase) -> bool:
-	return left.line_number == right.line_number and left.test_name != right.test_name
+	return left.line_number == right.line_number and left.test_name != right.test_name and left.attribute_index == right.attribute_index
 
 
 func is_test_moved(left: GdUnitTestCase, right: GdUnitTestCase) -> bool:

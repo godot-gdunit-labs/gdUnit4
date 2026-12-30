@@ -288,6 +288,31 @@ func test_build_test_attribute_rejects_fuzzer_after_config_argument() -> void:
 		"Fuzzer argument 'fuzzer_value' must be declared before the test config argument(s) [\"do_skip\"].")
 
 
+func test_scan_benchmark_suites() -> void:
+	var scanner := GdUnitTestSuiteScanner.new()
+
+	assert_array(scanner.scan("res://addons/gdUnit4/test/benchmark/resources/mixed/")).extract("resource_path").contains_exactly_in_any_order([
+		"res://addons/gdUnit4/test/benchmark/resources/mixed/MixedBenchmark.gd",
+		"res://addons/gdUnit4/test/benchmark/resources/mixed/MixedTestSuite.gd",
+	])
+
+
+func test_load_with_disabled_warnings() -> void:
+	var unused_parameter := "debug/gdscript/warnings/unused_parameter"
+	var unsafe_method_access := "debug/gdscript/warnings/unsafe_method_access"
+	var file := create_temp_file("scanner", "SuiteWithWarnings.gd")
+	file.store_string("extends Node\n\n\nfunc run(rounds := 10) -> void:\n\tvar node: Variant = self\n\tnode.queue_free()\n")
+	file.close()
+	ProjectSettings.set_setting(unused_parameter, 2)
+	ProjectSettings.set_setting(unsafe_method_access, 2)
+
+	var script := GdUnitTestSuiteScanner.load_with_disabled_warnings("user://tmp/scanner/SuiteWithWarnings.gd")
+
+	assert_bool(script.can_instantiate()).is_true()
+	assert_int(ProjectSettings.get_setting(unused_parameter)).is_equal(2)
+	assert_int(ProjectSettings.get_setting(unsafe_method_access)).is_equal(2)
+
+
 func test_load_suite_rejects_benchmark_suites() -> void:
 	var path := "res://addons/gdUnit4/test/benchmark/resources/mixed/MixedBenchmark.gd"
 	var script: GDScript = load(path)

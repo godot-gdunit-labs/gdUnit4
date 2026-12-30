@@ -83,6 +83,15 @@ func test_discover_tests_on_gdunit_test_suite() -> void:
 	assert_array(discovered_tests).is_empty()
 
 
+func test_discover_tests_on_benchmark_suite() -> void:
+	var script: GDScript = load("res://addons/gdUnit4/test/benchmark/resources/mixed/MixedBenchmark.gd")
+	var discovered_cases: Array[GdUnitTestCase] = []
+
+	GdUnitTestDiscoverer.discover_tests(script, func(test_case: GdUnitTestCase) -> void: discovered_cases.append(test_case))
+
+	assert_array(discovered_cases).extractv(extr("test_name")).contains_exactly(["bench_a"])
+
+
 func test_discover_tests_inherited() -> void:
 	var script: GDScript = load("res://addons/gdUnit4/test/core/resources/scan_testsuite_inheritance/by_class_name/ExtendsExtendedTest.gd")
 

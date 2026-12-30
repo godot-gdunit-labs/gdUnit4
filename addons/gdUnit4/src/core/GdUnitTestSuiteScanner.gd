@@ -12,6 +12,10 @@ const EXCLUDE_SCAN_DIRECTORIES = [
 	"res://addons/gdUnit4/bin",
 	"res://addons/gdUnit4/src",
 	"res://reports"]
+const DISABLED_WARNINGS := [
+	"debug/gdscript/warnings/unsafe_method_access",
+	"debug/gdscript/warnings/unused_parameter",
+]
 const ARGUMENT_TIMEOUT := "timeout"
 const ARGUMENT_SKIP := "do_skip"
 const ARGUMENT_SKIP_REASON := "skip_reason"
@@ -123,7 +127,7 @@ func _load_is_test_suite(resource_path: String) -> Script:
 	#	return null
 	# Finally, we need to load the class to determine it is a test suite
 	var script := GdUnitTestSuiteScanner.load_with_disabled_warnings(resource_path)
-	if not is_test_suite(script):
+	if not is_test_suite(script) and not GdUnitBenchmarkScanner.is_benchmark_suite(script):
 		return null
 	return script
 
@@ -221,20 +225,30 @@ func _build_test_attribute(script: GDScript, fd: GdFunctionDescriptor) -> TestCa
 	return attribute
 
 
-# We load the test suites with disabled unsafe_method_access to avoid spamming loading errors
-# `unsafe_method_access` will happen when using `assert_that`
+# We load the suites with disabled warnings to avoid spamming loading errors
+# `unsafe_method_access` will happen when using `assert_that`, `unused_parameter` for the configuration arguments of a benchmark
 static func load_with_disabled_warnings(resource_path: String) -> Script:
-	# grap current level
-	var unsafe_method_access: Variant = ProjectSettings.get_setting("debug/gdscript/warnings/unsafe_method_access")
-
-	# disable and load the script
-	ProjectSettings.set_setting("debug/gdscript/warnings/unsafe_method_access", 0)
+	# grap current levels
+	var levels := {}
+	for setting: String in DISABLED_WARNINGS:
+		levels[setting] = ProjectSettings.get_setting(setting)
+		ProjectSettings.set_setting(setting, 0)
+	_apply_warning_levels()
 
 	var script: Script = ResourceLoader.load(resource_path)
 
 	# restore
-	ProjectSettings.set_setting("debug/gdscript/warnings/unsafe_method_access", unsafe_method_access)
+	for setting: String in levels:
+		ProjectSettings.set_setting(setting, levels[setting])
+	_apply_warning_levels()
 	return script
+
+
+# Godot applies changed warning levels at the end of the frame, too late for the script to load.
+# Not needed in the editor process, GDScript reports warnings only to an active debugger.
+static func _apply_warning_levels() -> void:
+	if not Engine.is_editor_hint():
+		ProjectSettings.settings_changed.emit()
 
 
 static func is_test_suite(script: Script) -> bool:

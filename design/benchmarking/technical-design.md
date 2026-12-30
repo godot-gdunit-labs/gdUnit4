@@ -40,6 +40,7 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/core/discovery/GdUnitTestDiscoverer.gd`    | `discover_tests`: branch for benchmark suites                                                                                           |
 | `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites                                                                                                     |
+| `src/core/parse/GdFunctionArgument.gd`          | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
 | `src/core/GdUnitTestSuiteScanner.gd`            | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
 | `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` drops benchmark cases, `--benchmark` in help                                                                           |
 | Editor test commands                            | Drop benchmark cases, disabled on benchmark items                                                                                       |
@@ -149,19 +150,17 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 
 ### Parameters
 
-Source from the default value text, rule of `GdParameterSetResolverFactory`:
-
-| Default value | Source                           |
-| ------------- | -------------------------------- |
-| `{...}`       | Inline, `GdUnitExpressionRunner` |
-| contains `(`  | Function on a suite instance     |
-| otherwise     | Property of a suite instance     |
-
-The discovery instance is freed after reading, `setup()` is not called.
+`GdUnitExpressionRunner` evaluates the default value text on an instance of a script extending the suite, the same way
+for inline dictionary, property and function. The instance is freed after reading, `setup()` is not called.
 
 Validation with `script.get_script_property_list()`, entries with `PROPERTY_USAGE_SCRIPT_VARIABLE`: key exists, `type`
 not `TYPE_NIL`, values match by `typeof`, `int` also for `float` members, objects also by class or script. Required
 before every `set()`: a `String` set on an `int` member gives `0` without error (Godot 4.7.2).
+
+`set()` also ignores an untyped array on a typed member (`Array[int]`) without error: its elements are checked, then it
+is converted. A typed dictionary member requires a dictionary of the same type.
+
+Arrays and dictionaries are set as deep copies, a benchmark changing its member doesn't affect the next combination.
 
 Shared by discovery and executor, same resolution code.
 

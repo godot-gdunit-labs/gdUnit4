@@ -231,6 +231,33 @@ func test_parse_parameter_set() -> void:
 	])
 
 
+#region default values
+func test_set_value_dictionary() -> void:
+	assert_dict(_set_value(TYPE_DICTIONARY, '{"size": [1, 2]}')).is_equal({ "size": [1, 2] })
+	assert_dict(_set_value(TYPE_DICTIONARY, 'Dictionary({"size": 1})')).is_equal({ "size": 1 })
+	assert_dict(_set_value(TYPE_DICTIONARY, "Dictionary()")).is_empty()
+
+
+func test_set_value_dictionary_with_constant() -> void:
+	assert_dict(_set_value(TYPE_DICTIONARY, '{"size": SIZES}')).is_not_null().is_empty()
+
+
+func test_set_value_array() -> void:
+	assert_array(_set_value(TYPE_ARRAY, "[1, 2]")).contains_exactly([1, 2])
+	assert_array(_set_value(TYPE_ARRAY, "[]")).is_empty()
+
+
+func test_set_value_array_with_constant() -> void:
+	assert_array(_set_value(TYPE_ARRAY, "[SIZE, 2]")).is_not_null().is_empty()
+
+
+func _set_value(type: int, value: String) -> Variant:
+	var argument := GdFunctionArgument.new("argument", type, null)
+	argument.set_value(value)
+	return argument.plain_value()
+#endregion
+
+
 #region performance
 
 

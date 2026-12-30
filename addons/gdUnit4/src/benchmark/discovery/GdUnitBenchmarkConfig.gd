@@ -67,7 +67,7 @@ static func suite_errors(script: GDScript) -> PackedStringArray:
 		return suite_error_messages
 	for descriptor in GdScriptParser.new().get_function_descriptors(script, overridden):
 		@warning_ignore("return_value_discarded")
-		suite_error_messages.append(_format_error(descriptor.name(), descriptor.source_path(), descriptor.begin_line(),
+		suite_error_messages.append(format_error(descriptor.name(), descriptor.source_path(), descriptor.begin_line(),
 			"Overrides the Godot virtual method '%s()', benchmark suites must not." % descriptor.name()))
 	return suite_error_messages
 
@@ -166,10 +166,10 @@ func _check_without_default(arg_names: Array[String]) -> void:
 
 func _add_error(message: String) -> void:
 	@warning_ignore("return_value_discarded")
-	errors.append(_format_error(function_name, source_path, line, message))
+	errors.append(format_error(function_name, source_path, line, message))
 
 
-static func _format_error(p_function_name: String, p_source_path: String, p_line: int, message: String) -> String:
+static func format_error(p_function_name: String, p_source_path: String, p_line: int, message: String) -> String:
 	return "%s() at %s:%d: %s" % [p_function_name, p_source_path, p_line, message]
 
 

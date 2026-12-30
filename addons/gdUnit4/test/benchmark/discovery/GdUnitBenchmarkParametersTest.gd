@@ -72,6 +72,28 @@ func test_product_in_key_order() -> void:
 func test_display_name() -> void:
 	assert_str(_parameters("bench_inline").display_name(1)).is_equal("bench_inline [size=100]")
 	assert_str(_parameters("bench_product").display_name(2)).is_equal("bench_product [size=2, text=a, factor=0.5]")
+
+
+func test_display_name_without_instance_id() -> void:
+	assert_str(_parameters("bench_equal_names").display_name(0)).is_equal("bench_equal_names [suites=[<RefCounted>]]")
+
+
+func test_index_of() -> void:
+	var parameters := _parameters("bench_product")
+
+	assert_int(parameters.index_of(_case("bench_product [size=2, text=a, factor=0.5]", 2))).is_equal(2)
+	assert_int(parameters.index_of(_case("bench_product [size=2, text=a, factor=0.5]", 0))).is_equal(2)
+	assert_int(parameters.index_of(_case("bench_product [size=3, text=a, factor=0.5]", 2))).is_equal(-1)
+	assert_int(_parameters("bench_without_parameters").index_of(_case("bench_without_parameters", -1))).is_equal(0)
+
+
+func test_index_of_equal_names() -> void:
+	var parameters := _parameters("bench_equal_names")
+	var display_name := parameters.display_name(0)
+
+	assert_int(parameters.index_of(_case(display_name, 1))).is_equal(1)
+	assert_int(parameters.index_of(_case(display_name, 0))).is_equal(0)
+	assert_int(parameters.index_of(_case(display_name, 5))).is_equal(0)
 #endregion
 
 
@@ -230,6 +252,13 @@ func test_wrong_dictionary() -> void:
 		_error("bench_wrong_dictionary", 105, "Invalid value '{ \"a\": 1 }' at index 0 of parameter 'typed_lookup', Dictionary[String, int] expected."),
 	])
 #endregion
+
+
+func _case(display_name: String, index: int) -> GdUnitTestCase:
+	var benchmark_case := GdUnitTestCase.new()
+	benchmark_case.display_name = display_name
+	benchmark_case.attribute_index = index
+	return benchmark_case
 
 
 func _error(function_name: String, line: int, message: String) -> String:

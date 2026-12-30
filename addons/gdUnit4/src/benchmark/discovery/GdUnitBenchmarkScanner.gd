@@ -20,16 +20,21 @@ static func is_benchmark_case(test_case: GdUnitTestCase) -> bool:
 	return test_case.metadata.get(METADATA_BENCHMARK, false)
 
 
-## Returns one case per benchmark function and parameter combination.
-static func discover(script: GDScript) -> Array[GdUnitTestCase]:
+static func benchmark_functions(script: GDScript) -> PackedStringArray:
 	var function_names := PackedStringArray()
 	for method in script.get_script_method_list():
 		var method_name: String = method["name"]
 		if method_name.begins_with(BENCHMARK_PREFIX):
 			@warning_ignore("return_value_discarded")
 			function_names.append(method_name)
+	return function_names
+
+
+## Returns one case per benchmark function and parameter combination, none for an abstract suite.
+static func discover(script: GDScript) -> Array[GdUnitTestCase]:
+	var function_names := benchmark_functions(script)
 	var benchmark_cases: Array[GdUnitTestCase] = []
-	if function_names.is_empty():
+	if function_names.is_empty() or script.is_abstract():
 		return benchmark_cases
 	for descriptor in GdScriptParser.new().get_function_descriptors(script, function_names):
 		var parameters := GdUnitBenchmarkParameters.of(script, GdUnitBenchmarkConfig.of(script, descriptor))

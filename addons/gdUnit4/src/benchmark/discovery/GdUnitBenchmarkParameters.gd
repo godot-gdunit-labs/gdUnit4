@@ -1,7 +1,10 @@
+@tool
 class_name GdUnitBenchmarkParameters
 extends RefCounted
 ## The parameter combinations of a benchmark function, resolved from its [code]parameters[/code] argument.[br]
 ## Without parameters there is one empty combination.
+
+static var _instance_id := RegEx.create_from_string("<(\\w+)#-?\\d+>")
 
 ## The resolved value lists by member name.
 var values := {}
@@ -30,14 +33,29 @@ func combination(index: int) -> Dictionary:
 	return _combinations[index]
 
 
-## The function name followed by the parameter values, e.g. [code]bench_find [size=10][/code].
+## The combination of a discovered case, [code]-1[/code] if the parameters changed since the discovery.[br]
+## Found by name, because the order may have changed too. The index decides between equal names.
+func index_of(benchmark_case: GdUnitTestCase) -> int:
+	var found := -1
+	for index in count():
+		if display_name(index) != benchmark_case.display_name:
+			continue
+		if index == benchmark_case.attribute_index:
+			return index
+		if found == -1:
+			found = index
+	return found
+
+
+## The function name followed by the parameter values, e.g. [code]bench_find [size=10][/code].[br]
+## Without the instance id of objects, it is different in every process.
 func display_name(index: int) -> String:
 	if values.is_empty():
 		return _config.function_name
 	var pairs := PackedStringArray()
 	for key: String in _combinations[index]:
 		@warning_ignore("return_value_discarded")
-		pairs.append("%s=%s" % [key, _combinations[index][key]])
+		pairs.append("%s=%s" % [key, _instance_id.sub(str(_combinations[index][key]), "<$1>", true)])
 	return "%s [%s]" % [_config.function_name, ", ".join(pairs)]
 
 

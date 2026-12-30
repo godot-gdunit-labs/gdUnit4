@@ -21,7 +21,7 @@ Feature issue: #1532.
 | 4    | #1536 | Benchmark configuration           | 3          | #1574 |
 | 5    | #1537 | Parameters                        | 4          | #1575 |
 | 6    | #1538 | Test execution filters            | 3          | #1576 |
-| 7    | #1539 | Discovery                         | 5, 6       |       |
+| 7    | #1539 | Discovery                         | 5, 6       | #1577 |
 | 8    | #1540 | Executor lifecycle                | 2, 7       |       |
 | 9    | #1541 | Measurement                       | 8          |       |
 | 10   | #1542 | Async benchmarks                  | 9          |       |
@@ -65,7 +65,7 @@ Also tested:
 - Step 4: `_init()`, `_ready()`, `_process()`, `_notification()` in the suite or a base script fail every benchmark of
   the suite with the line, helper functions with `_` prefix don't. No return type, `-> Variant`, `-> int` fail,
   `-> void` passes.
-- Step 8: parameter values set before the instance enters the tree, combination count differs from the discovery,
+- Step 8: parameter values set before the instance enters the tree, combination missing since the discovery,
   `push_error` and script errors fail, `printerr` and `push_warning` don't.
 - Step 9: default expressions never run (call counter in `parameters := _sizes()`), overhead copy keeps names and
   types (explicit types verbatim, `:=` configuration types fixed, untyped stays untyped, inner class of the suite,

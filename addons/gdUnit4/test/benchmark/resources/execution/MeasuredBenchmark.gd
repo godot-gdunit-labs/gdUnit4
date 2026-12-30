@@ -14,6 +14,11 @@ func bench_call(_rounds := 3, _warmup := 2) -> void:
 	GdUnitBenchmarkFakeClock.advance(duration_usec)
 
 
+func bench_slow_first_call(_rounds := 1, _warmup := 1) -> void:
+	calls += 1
+	GdUnitBenchmarkFakeClock.advance(60_000 if calls == 1 else duration_usec)
+
+
 func bench_growing(_rounds := 3, _warmup := 2) -> void:
 	calls += 1
 	GdUnitBenchmarkFakeClock.advance(50_000 + calls)

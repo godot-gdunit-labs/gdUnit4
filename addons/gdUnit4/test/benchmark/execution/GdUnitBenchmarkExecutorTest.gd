@@ -6,6 +6,7 @@ const RESOURCES := "res://addons/gdUnit4/test/benchmark/resources/"
 const LifecycleBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/LifecycleBenchmark.gd")
 const ErrorBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/ErrorBenchmark.gd")
 const AutoFreeBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/AutoFreeBenchmark.gd")
+const AsyncBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/AsyncBenchmark.gd")
 const SkippedSuiteBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/SkippedSuiteBenchmark.gd")
 const LIFECYCLE_SUITE := RESOURCES + "execution/LifecycleBenchmark.gd"
 const ERROR_SUITE := RESOURCES + "execution/ErrorBenchmark.gd"
@@ -37,8 +38,8 @@ func test_lifecycle_order() -> void:
 	await _execute(LifecycleBenchmark)
 
 	assert_array(LifecycleBenchmark.calls).contains_exactly([
-		"enter size=1", "setup", "setup done", "run", "run", "run", "run", "cleanup", "cleanup done",
-		"enter size=2", "setup", "setup done", "run", "run", "run", "run", "cleanup", "cleanup done",
+		"enter size=1", "setup", "setup done", "run", "run", "run", "run", "run", "cleanup", "cleanup done",
+		"enter size=2", "setup", "setup done", "run", "run", "run", "run", "run", "cleanup", "cleanup done",
 	])
 
 
@@ -58,6 +59,18 @@ func test_auto_free_after_cleanup() -> void:
 	assert_array(AutoFreeBenchmark.instance_ids).has_size(3)
 	for instance_id in AutoFreeBenchmark.instance_ids:
 		assert_bool(is_instance_id_valid(instance_id)).is_false()
+
+
+@warning_ignore("unused_parameter")
+func test_awaited_calls_end_before_cleanup(benchmark: String, state: State, is_async: bool, calls: Array, test_parameters := [
+	["bench_one_await", State.MEASURED, true, ["begin", "end", "begin", "end", "begin", "end", "begin", "end", "cleanup"]],
+	["bench_not_recognized", State.FAILED, false, ["end", "cleanup"]],
+]) -> void:
+	var result := (await _execute(AsyncBenchmark, benchmark))[0]
+
+	assert_int(result.state).is_equal(state)
+	assert_bool(result.is_async).is_equal(is_async)
+	assert_array(AsyncBenchmark.calls).contains_exactly(calls)
 
 
 func test_events() -> void:
@@ -231,6 +244,7 @@ func _execute(script: GDScript, benchmark := "") -> Array[GdUnitBenchmarkResult]
 		func(benchmark_case: GdUnitTestCase) -> bool: return benchmark.is_empty() or benchmark_case.test_name == benchmark)
 	LifecycleBenchmark.calls.clear()
 	ErrorBenchmark.calls.clear()
+	AsyncBenchmark.calls.clear()
 	return await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new()).execute(script, benchmark_cases)
 
 

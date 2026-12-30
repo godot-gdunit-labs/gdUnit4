@@ -23,6 +23,7 @@ func execute(suite_path: String, benchmark_cases: Array[GdUnitTestCase]) -> Arra
 	if is_loaded:
 		_read_suite(script)
 	for benchmark_case in benchmark_cases:
+		var start := _clock.now_usec()
 		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_before(suite_path, benchmark_case.guid))
 		var result := _new_result(benchmark_case)
 		if is_loaded:
@@ -30,7 +31,7 @@ func execute(suite_path: String, benchmark_cases: Array[GdUnitTestCase]) -> Arra
 		else:
 			result = _failed(result, ["The suite '%s' can't be loaded, it is missing or has script errors." % suite_path])
 		results.append(result)
-		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_after(suite_path, benchmark_case.guid, result))
+		signals.benchmark_event.emit(GdUnitBenchmarkEvent.benchmark_after(suite_path, benchmark_case.guid, result, roundi((_clock.now_usec() - start) / 1000.0)))
 		await _scene_tree().process_frame
 	_configs.clear()
 	_parameters.clear()

@@ -22,6 +22,7 @@ const OVERHEAD := "Close to the call overhead"
 const ASYNC := "Async"
 const SKIPPED := "Skipped"
 const ERRORS := "Errors"
+const RESULT_HINTS: Array[String] = [OUTLIERS, OVERHEAD, ASYNC, SKIPPED, ERRORS]
 const OVERHEAD_FACTOR := 2
 
 var environment: GdUnitBenchmarkEnvironment
@@ -69,11 +70,11 @@ func hints() -> Dictionary[String, PackedStringArray]:
 	var hints_by_title: Dictionary[String, PackedStringArray] = {}
 	if environment.debugger_active:
 		hints_by_title[DEBUGGER] = PackedStringArray(["An active debugger makes the measured code about 2 × slower"])
-	for title: String in [OUTLIERS, OVERHEAD, ASYNC, SKIPPED, ERRORS]:
+	for title in RESULT_HINTS:
 		var lines := PackedStringArray()
 		for table in tables:
 			for result in table.results:
-				for hint in _hints_of(title, table, result):
+				for hint in hints_of(title, table, result):
 					@warning_ignore("return_value_discarded")
 					lines.append("%s -> %s" % [_name_of(table, result), hint])
 		if not lines.is_empty():
@@ -120,20 +121,7 @@ func legend_text() -> String:
 	return "\n".join(lines)
 
 
-func _os_text() -> String:
-	# Windows and macOS give an alias like '11 (build 26200)', other systems the version again
-	var alias := environment.os_version_alias.get_slice(" (", 0)
-	if alias.is_empty() or alias == environment.os_version:
-		return "%s %s" % [environment.os_name, environment.os_version]
-	return "%s %s (%s)" % [environment.os_name, alias, environment.os_version]
-
-
-static func _name_of(table: GdUnitBenchmarkTable, result: GdUnitBenchmarkResult) -> String:
-	var name := "%s.%s" % [table.suite_name(), GdUnitBenchmarkTable.benchmark_name(result)]
-	return name if result.parameters.is_empty() else "%s: %s" % [name, GdUnitBenchmarkTable.parameters_text(result)]
-
-
-static func _hints_of(title: String, table: GdUnitBenchmarkTable, result: GdUnitBenchmarkResult) -> PackedStringArray:
+static func hints_of(title: String, table: GdUnitBenchmarkTable, result: GdUnitBenchmarkResult) -> PackedStringArray:
 	match title:
 		OUTLIERS:
 			return _outlier_hint(table, result.statistics().outliers)
@@ -146,6 +134,19 @@ static func _hints_of(title: String, table: GdUnitBenchmarkTable, result: GdUnit
 		ERRORS:
 			return result.error.split("\n", false)
 	return []
+
+
+func _os_text() -> String:
+	# Windows and macOS give an alias like '11 (build 26200)', other systems the version again
+	var alias := environment.os_version_alias.get_slice(" (", 0)
+	if alias.is_empty() or alias == environment.os_version:
+		return "%s %s" % [environment.os_name, environment.os_version]
+	return "%s %s (%s)" % [environment.os_name, alias, environment.os_version]
+
+
+static func _name_of(table: GdUnitBenchmarkTable, result: GdUnitBenchmarkResult) -> String:
+	var name := "%s.%s" % [table.suite_name(), GdUnitBenchmarkTable.benchmark_name(result)]
+	return name if result.parameters.is_empty() else "%s: %s" % [name, GdUnitBenchmarkTable.parameters_text(result)]
 
 
 static func _outlier_hint(table: GdUnitBenchmarkTable, outliers: PackedFloat64Array) -> PackedStringArray:

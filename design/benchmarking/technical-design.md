@@ -48,7 +48,7 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 | `src/core/command/GdUnitCommandInspectorRerunTestsUntilFailure.gd`                                   | Drops benchmark cases, no run without tests                                                                                             |
 | `src/core/command/GdUnitCommandHandler.gd`                                                           | One run at a time, starts the benchmarks of a selection                                                                                 |
 | `src/core/command/GdUnitBaseCommand.gd`                                                              | Shortcuts run over `GdUnitCommandHandler`, before they bypassed the running flag                                                        |
-| `src/ui/parts/GdUnitInspectorToolBar.gd`, `src/ui/menu/GdUnitInspectorContextMenu.gd`                | Run commands disabled during a benchmark run                                                                                            |
+| `src/ui/parts/GdUnitInspectorToolBar.gd`, `src/ui/menu/GdUnitInspectorContextMenu.gd`                | Run commands disabled during a benchmark run, no debug commands on benchmark items                                                      |
 | `src/ui/menu/GdUnitEditorFileSystemContextMenuHandler.gd`, `GdUnitScriptEditorContextMenuHandler.gd` | Run entry also for benchmark suites, no run entries during a run                                                                        |
 | `bin/GdUnitCmdTool.gd`                                                                               | `GdUnitBenchmarkCIRunner` on `--gdunit-benchmark`                                                                                       |
 | `bin/GdUnitCopyLog.gd`                                                                               | Log into the latest benchmark report on `--gdunit-benchmark`, takes `-rd` into account                                                  |
@@ -434,8 +434,9 @@ transport stringify with `sort_keys = false` and `full_precision = true`, the pa
 ## Events and transport
 
 `GdUnitBenchmarkEvent`: `SESSION_START` (environment), `SUITE_BEFORE`, `BENCHMARK_BEFORE`, `BENCHMARK_AFTER`
-(result), `SUITE_AFTER`, `SESSION_CLOSE`. Emitted by `GdUnitBenchmarkSignals.benchmark_event(event)`. Serialized
-as `type`, `resource_path`, `guid` of the `GdUnitTestCase`, `environment`, `result`.
+(result, total run time in ms), `SUITE_AFTER`, `SESSION_CLOSE`. Emitted by
+`GdUnitBenchmarkSignals.benchmark_event(event)`. Serialized as `type`, `resource_path`, `guid` of the `GdUnitTestCase`,
+`environment`, `result`, `elapsed_time`.
 
 Editor runner: every event as `RPCGdUnitBenchmarkEvent` over the editor TCP connection, re-emitted on
 `GdUnitBenchmarkSignals` by the branch in `GdUnitServer._receive_rpc_data`.
@@ -487,10 +488,15 @@ Editor:
 Inspector:
 
 - `GdUnitType` gets `BENCHMARK_SUITE`, `BENCHMARK`. The discover handler creates them for marked cases, same folders
-  and view modes as tests.
-- `GdUnitBenchmarkInspectorTree`: icon, text `Mean ± Error`, state from `BENCHMARK_AFTER`, report panel content.
-- The main panel routes selection, report panel and run action by type. Test result functions skip benchmark items,
-  benchmarks don't count in progress bar and counters.
+  and view modes as tests, no group per function. Combinations with equal names keep their own items.
+- `GdUnitBenchmarkInspectorTree`: hourglass colored by state, the spinner of the tests while running, report panel
+  content. Timings in the unit of the own mean, not of the suite table, colors of `GdUnitEditorColorTheme`.
+- The time column shows the total run time of a benchmark, with setup, calibration and all rounds. Suites and folders
+  sum it up like for tests.
+- States and results have their own item metadata. Test result functions find none on benchmark items, a test run keeps
+  the benchmark results and the other way round.
+- The main panel routes selection, report panel and run action by type. Benchmarks don't count in progress bar and
+  counters.
 
 ## Godot compatibility
 

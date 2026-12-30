@@ -221,11 +221,11 @@ Legend
 - Value columns: `NA` failed, `skipped` skipped.
 - Hints: active debugger, removed outliers, close to call overhead, async, errors. Legend: shown columns only.
 
-| Output                   | Content                                                   |
-| ------------------------ | --------------------------------------------------------- |
-| Command line, CI         | Text report at the end of the run                         |
-| Editor console           | New tab next to `gdUnitConsole`, rows as results arrive   |
-| Inspector                | Item text `Mean ± Error`, report panel with row and hints |
-| `reports/benchmark_<n>/` | `report.md`, `report.html`, `report.csv`, `results.json`  |
+| Output                   | Content                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| Command line, CI         | Text report at the end of the run                                                     |
+| Editor console           | New tab next to `gdUnitConsole`, rows as results arrive                               |
+| Inspector                | Hourglass colored by state, total run time, report panel with exact timings and hints |
+| `reports/benchmark_<n>/` | `report.md`, `report.html`, `report.csv`, `results.json`                              |
 
 Report folders count up like `report_<n>`, `-rc` limits them.

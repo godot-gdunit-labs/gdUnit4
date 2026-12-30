@@ -48,7 +48,7 @@ func _init(suite_results: Array[GdUnitBenchmarkResult]) -> void:
 			if result.statistics().mean > 0:
 				smallest_mean = minf(smallest_mean, result.statistics().mean)
 	if is_finite(smallest_mean):
-		unit = _unit_of(smallest_mean)
+		unit = unit_of(smallest_mean)
 	_add_results(suite_results)
 
 
@@ -118,6 +118,15 @@ func format_time(time_ns: float, decimals := 3) -> String:
 	return "%.*f %s" % [decimals, time_ns / factor, unit]
 
 
+## The time unit to show the mean with three significant digits.
+static func unit_of(mean: float) -> String:
+	for unit_name: String in UNITS:
+		var factor: float = UNITS[unit_name]
+		if mean / factor >= SMALLEST_VALUE:
+			return unit_name
+	return "ns"
+
+
 static func benchmark_name(result: GdUnitBenchmarkResult) -> String:
 	return result.benchmark.trim_prefix(GdUnitBenchmarkScanner.BENCHMARK_PREFIX)
 
@@ -173,11 +182,3 @@ static func _parameter_text(result: GdUnitBenchmarkResult, parameter_name: Strin
 		return ""
 	var text := GdUnitBenchmarkParameters.value_text(result.parameters[parameter_name]).replace("\n", " ")
 	return text if text.length() <= MAX_PARAMETER_LENGTH else text.left(MAX_PARAMETER_LENGTH - 1) + "…"
-
-
-static func _unit_of(smallest_mean: float) -> String:
-	for unit_name: String in UNITS:
-		var factor: float = UNITS[unit_name]
-		if smallest_mean / factor >= SMALLEST_VALUE:
-			return unit_name
-	return "ns"

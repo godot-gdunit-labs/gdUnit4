@@ -15,6 +15,8 @@ var resource_path := ""
 var guid := ""
 var environment: GdUnitBenchmarkEnvironment
 var result: GdUnitBenchmarkResult
+## The total run time of the benchmark in milliseconds, with setup, calibration and all rounds.
+var elapsed_time := 0
 
 
 func _init(event_type := Type.SESSION_START, p_resource_path := "", test_guid := "") -> void:
@@ -37,9 +39,15 @@ static func benchmark_before(p_resource_path: String, test_guid: GdUnitGUID) -> 
 	return GdUnitBenchmarkEvent.new(Type.BENCHMARK_BEFORE, p_resource_path, str(test_guid))
 
 
-static func benchmark_after(p_resource_path: String, test_guid: GdUnitGUID, benchmark_result: GdUnitBenchmarkResult) -> GdUnitBenchmarkEvent:
+static func benchmark_after(
+	p_resource_path: String,
+	test_guid: GdUnitGUID,
+	benchmark_result: GdUnitBenchmarkResult,
+	p_elapsed_time := 0) -> GdUnitBenchmarkEvent:
+
 	var event := GdUnitBenchmarkEvent.new(Type.BENCHMARK_AFTER, p_resource_path, str(test_guid))
 	event.result = benchmark_result
+	event.elapsed_time = p_elapsed_time
 	return event
 
 
@@ -61,6 +69,7 @@ func serialize() -> Dictionary:
 		serialized["environment"] = environment.serialize()
 	if result != null:
 		serialized["result"] = result.serialize()
+		serialized["elapsed_time"] = elapsed_time
 	return serialized
 
 
@@ -75,4 +84,5 @@ static func deserialize(serialized: Dictionary) -> GdUnitBenchmarkEvent:
 	if serialized.has("result"):
 		var serialized_result: Dictionary = serialized["result"]
 		event.result = GdUnitBenchmarkResult.deserialize(serialized_result)
+		event.elapsed_time = serialized.get("elapsed_time", 0)
 	return event

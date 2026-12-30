@@ -91,12 +91,19 @@ func run(args: PackedStringArray) -> int:
 			print("  %s" % error)
 		return GdUnitTestSessionRunner.RETURN_ERROR
 
-	var report := await _execute(suites, ignored)
-	if report.tables.is_empty():
+	var benchmark_cases: Array[GdUnitTestCase] = []
+	for suite in suites:
+		benchmark_cases.append_array(GdUnitBenchmarkScanner.discover(suite).filter(
+			func(benchmark_case: GdUnitTestCase) -> bool: return not _is_ignored(benchmark_case, ignored)))
+	if benchmark_cases.is_empty():
 		_console.prints_warning("No benchmarks found, abort benchmark run!")
 		return GdUnitTestSessionRunner.RETURN_SUCCESS
+
+	var session := GdUnitBenchmarkSession.new(_clock)
+	var report := await session.run(benchmark_cases, _report_base_path(arguments), _max_reports(arguments))
 	print("\n" + report.to_text())
-	_write_files(report, arguments)
+	if not session.report_path.is_empty():
+		print("Open HTML Report at: %s" % GdUnitFileAccess.as_file_uri(session.report_path.path_join("report.html")))
 	return GdUnitTestSessionRunner.RETURN_ERROR if _has_failures(report) else GdUnitTestSessionRunner.RETURN_SUCCESS
 
 
@@ -110,37 +117,21 @@ func _scan(paths: PackedStringArray) -> Array[GDScript]:
 	return suites
 
 
-func _execute(suites: Array[GDScript], ignored: PackedStringArray) -> GdUnitBenchmarkTextReport:
-	var signals := GdUnitBenchmarkSignals.instance()
-	var environment := GdUnitBenchmarkEnvironment.current()
-	var executor := GdUnitBenchmarkExecutor.new(_clock)
-	var tables: Array[GdUnitBenchmarkTable] = []
-	signals.benchmark_event.emit(GdUnitBenchmarkEvent.session_start(environment))
-	for suite in suites:
-		var benchmark_cases := GdUnitBenchmarkScanner.discover(suite).filter(
-			func(benchmark_case: GdUnitTestCase) -> bool: return not _is_ignored(benchmark_case, ignored))
-		if benchmark_cases.is_empty():
-			continue
-		print("Run Benchmark Suite: %s" % suite.resource_path)
-		tables.append(GdUnitBenchmarkTable.new(await executor.execute(suite, benchmark_cases)))
-	signals.benchmark_event.emit(GdUnitBenchmarkEvent.session_close())
-	return GdUnitBenchmarkTextReport.new(environment, tables)
-
-
-func _write_files(report: GdUnitBenchmarkTextReport, arguments: Dictionary[String, PackedStringArray]) -> void:
-	var base_path := GdUnitFileAccess.current_dir() + "reports"
+func _report_base_path(arguments: Dictionary[String, PackedStringArray]) -> String:
 	if arguments.has("-rd"):
-		base_path = ProjectSettings.globalize_path(arguments["-rd"][0])
-	var max_reports := GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT
-	if arguments.has("-rc"):
-		max_reports = arguments["-rc"][0].to_int()
-		if max_reports < 1:
-			_console.prints_error("Invalid report history count '%s' set back to default %d"
-				% [arguments["-rc"][0], GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT])
-			max_reports = GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT
-	var report_path := GdUnitBenchmarkReportFiles.write(report, base_path, max_reports)
-	if not report_path.is_empty():
-		print("Open HTML Report at: %s" % GdUnitFileAccess.as_file_uri(report_path.path_join("report.html")))
+		return ProjectSettings.globalize_path(arguments["-rd"][0])
+	return GdUnitFileAccess.current_dir() + "reports"
+
+
+func _max_reports(arguments: Dictionary[String, PackedStringArray]) -> int:
+	if not arguments.has("-rc"):
+		return GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT
+	var max_reports := arguments["-rc"][0].to_int()
+	if max_reports < 1:
+		_console.prints_error("Invalid report history count '%s' set back to default %d"
+			% [arguments["-rc"][0], GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT])
+		return GdUnitConstants.DEFAULT_REPORT_HISTORY_COUNT
+	return max_reports
 
 
 func _help() -> String:

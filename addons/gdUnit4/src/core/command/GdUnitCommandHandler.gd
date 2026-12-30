@@ -3,6 +3,8 @@ extends Node
 
 var _commnand_mappings: Dictionary[String, GdUnitBaseCommand] = {}
 var _running_command: GdUnitBaseCommand = null
+var _benchmark_session := GdUnitCommandBenchmarkSession.new()
+var _is_starting := false
 var _wait_time := 0.0
 
 
@@ -38,6 +40,7 @@ func _notification(what: int) -> void:
 				EditorInterface.get_command_palette().remove_command("GdUnit4/" + command.id)
 			command.free()
 		_commnand_mappings.clear()
+		_benchmark_session.free()
 
 
 func _process(delta: float) -> void:
@@ -51,6 +54,8 @@ func _process(delta: float) -> void:
 		if GdUnitSettings.is_verbose_assert_warnings():
 			print_debug("Test Runner scene was stopped manually, force stopping the current test run!")
 		command_execute(GdUnitCommandStopTestSession.ID)
+	elif _running_command == _benchmark_session and _benchmark_session.is_runner_lost():
+		command_execute(GdUnitCommandStopTestSession.ID)
 
 
 static func instance() -> GdUnitCommandHandler:
@@ -63,6 +68,11 @@ func is_debug_command_running() -> bool:
 		and _running_command.id in [GdUnitCommandScriptEditorDebugTests.ID, GdUnitCommandInspectorDebugTests.ID, GdUnitCommandInspectorRerunTestsUntilFailure.ID]):
 		return true
 	return false
+
+
+## Only one run at a time, either tests or benchmarks.
+func is_command_disabled(command_id: String) -> bool:
+	return _is_session(_commnand_mappings[command_id]) and _is_session_running()
 
 
 func command_icon(command_id: String) -> Texture2D:
@@ -94,15 +104,57 @@ func command_execute(...parameters: Array) -> void:
 		return
 
 	if command_id == GdUnitCommandStopTestSession.ID:
-		if _running_command != null and _running_command.is_running:
-			@warning_ignore("redundant_await")
-			await _running_command.stop()
+		var stopped_command := _running_command
 		_running_command = null
+		if stopped_command != null:
+			await stopped_command.stop()
 		return
 
-	_running_command = _commnand_mappings[command_id]
-	_running_command.is_running = true
-	await _running_command.callv("execute", parameters)
+	if is_command_disabled(command_id):
+		return
+	var command := _commnand_mappings[command_id]
+	if _is_session(command):
+		await _start_session(command, parameters)
+	else:
+		await command.callv("execute", parameters)
+
+
+func _start_session(command: GdUnitBaseCommand, parameters: Array) -> void:
+	_running_command = command
+	if command is GdUnitCommandTestSession:
+		(command as GdUnitCommandTestSession).benchmark_cases = []
+	# the other sessions are running when their runner starts, without a selection it never does
+	if command is GdUnitCommandInspectorRerunTestsUntilFailure:
+		command.is_running = true
+	_is_starting = true
+	await command.callv("execute", parameters)
+	_is_starting = false
+	if _running_command != command:
+		# stopped while starting
+		await command.stop()
+	elif not command.is_running:
+		await _run_benchmarks_of(command)
+
+
+## Runs the benchmarks of a selection after its tests. There is no debug run for benchmarks.
+func _run_benchmarks_of(command: GdUnitBaseCommand) -> void:
+	if (
+		not command is GdUnitCommandTestSession
+		or command.id in [GdUnitCommandInspectorDebugTests.ID, GdUnitCommandFileSystemDebugTests.ID, GdUnitCommandScriptEditorDebugTests.ID]
+		or _is_session_running()
+		):
+		return
+	var test_session: GdUnitCommandTestSession = command
+	if not test_session.benchmark_cases.is_empty():
+		await _start_session(_benchmark_session, [test_session.benchmark_cases])
+
+
+func _is_session_running() -> bool:
+	return _running_command != null and (_is_starting or _running_command.is_session_active())
+
+
+static func _is_session(command: GdUnitBaseCommand) -> bool:
+	return command is GdUnitCommandTestSession or command is GdUnitCommandInspectorRerunTestsUntilFailure
 
 
 func _register_command(command: GdUnitBaseCommand) -> void:
@@ -114,7 +166,8 @@ func _register_command(command: GdUnitBaseCommand) -> void:
 	_commnand_mappings[command.id] = command
 	if Engine.is_editor_hint():
 		EditorInterface.get_base_control().add_child(command)
-		EditorInterface.get_command_palette().add_command(command.id, "GdUnit4/" + command.id, command.execute, command.shortcut.get_as_text() if command.shortcut else "None")
+		var shortcut := command.shortcut.get_as_text() if command.shortcut else "None"
+		EditorInterface.get_command_palette().add_command(command.id, "GdUnit4/" + command.id, command_execute.bind(command.id), shortcut)
 
 
 func cmd_discover_tests() -> void:
@@ -125,12 +178,10 @@ func cmd_discover_tests() -> void:
 # signals handles
 # ###############################################################################
 func _on_event(event: GdUnitEvent) -> void:
-	if (
-		event.type() == GdUnitEvent.SESSION_CLOSE
-		and _running_command != null
-		and _running_command.id != GdUnitCommandInspectorRerunTestsUntilFailure.ID
-		):
-		command_execute(GdUnitCommandStopTestSession.ID)
+	if event.type() == GdUnitEvent.SESSION_CLOSE and _running_command is GdUnitCommandTestSession:
+		var ended_command := _running_command
+		await command_execute(GdUnitCommandStopTestSession.ID)
+		await _run_benchmarks_of(ended_command)
 
 
 func _on_settings_changed(property: GdUnitProperty) -> void:

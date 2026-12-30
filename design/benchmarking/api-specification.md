@@ -164,10 +164,11 @@ A run is either tests or benchmarks.
 
 Editor:
 
-- "Run Benchmarks": context menu of inspector, file system dock, script editor. On a folder: all its benchmark suites.
-- "Run all Benchmarks": inspector toolbar.
-- Test commands run tests only. Test commands disabled on benchmark items, benchmark commands on test items.
-- Commands of the other kind disabled during a run. Stop ends the run.
+- No own buttons, menu entries or shortcuts. The run commands of inspector, file system dock and script editor run what is
+  selected: tests, benchmarks, or both.
+- Both: first the tests, then the benchmarks in a second run. Stopped tests start no benchmarks.
+- No debug run: "Debug" and "Run Tests Until Fail" run tests only, disabled on benchmark items.
+- All run commands disabled during a run. Stop ends the run.
 
 Command line and CI:
 

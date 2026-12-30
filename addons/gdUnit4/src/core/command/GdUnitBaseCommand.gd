@@ -15,11 +15,11 @@ func _init(p_id: String, p_shortcut: GdUnitShortcut.ShortCut = GdUnitShortcut.Sh
 
 
 func _shortcut_input(event: InputEvent) -> void:
-	if is_running:
+	if is_running or not event.is_pressed() or event.is_echo():
 		return
 
 	if shortcut and shortcut.matches_event(event):
-		execute()
+		GdUnitCommandHandler.instance().command_execute(id)
 		get_viewport().set_input_as_handled()
 
 
@@ -61,6 +61,11 @@ func stop() -> void:
 	is_running = false
 	@warning_ignore("redundant_await")
 	await _do_stop()
+
+
+## Whether a started run is still going on.
+func is_session_active() -> bool:
+	return is_running
 
 
 func update_shortcut() -> void:

@@ -28,7 +28,7 @@ Feature issue: #1532.
 | 11   | #1543 | Text report                       | 2          | #1581 |
 | 12   | #1544 | Report files                      | 11         | #1582 |
 | 13   | #1545 | Command line runner               | 10, 12     | #1583 |
-| 14   | #1546 | Transport to the editor           | 2          |       |
+| 14   | #1546 | Transport to the editor           | 2          | #1584 |
 | 15   | #1547 | Editor run                        | 13, 14     |       |
 | 16   | #1548 | Benchmark console                 | 11, 15     |       |
 | 17   | #1549 | Inspector                         | 7, 15      |       |
@@ -53,7 +53,7 @@ Feature issue: #1532.
 | 12   | "Report": writers                                                                                      | Expected files, history                                                                 |
 | 13   | "Runners" (command line), touch points `GdUnitCmdTool.gd`, `GdUnitCopyLog.gd`, `GdUnitTestCIRunner.gd` | Exit codes, files, test run unchanged. Manual: 4.7, 4.7.1, 4.8, gdUnit4-action          |
 | 14   | "Events and transport", touch point `GdUnitServer.gd`                                                  | RPC round trip, client disconnected on `SESSION_CLOSE`                                  |
-| 15   | "Runners" (editor), touch point `plugin.gd`                                                            | Manual editor run                                                                       |
+| 15   | "Runners" (editor), touch points `core/command`, `ui/menu`, toolbar                                    | Manual editor run                                                                       |
 | 16   | "Report": `GdUnitBenchmarkConsole`                                                                     | Console text from an event sequence                                                     |
 | 17   | "Report": inspector, touch point main panel                                                            | Mixed folder in both view modes, commands per item type, test counters                  |
 | 18   | -                                                                                                      | Examples as tests in `#region documented examples`                                      |

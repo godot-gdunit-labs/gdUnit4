@@ -20,7 +20,7 @@ func execute_tests(paths: PackedStringArray, with_debug: bool) -> void:
 		if file_type == "gd" or file_type == "cs":
 			var script := GdUnitTestSuiteScanner.load_with_disabled_warnings(resource_path)
 
-			if GdUnitTestSuiteScanner.is_test_suite(script):
+			if GdUnitTestSuiteScanner.is_test_suite(script) or GdUnitBenchmarkScanner.is_benchmark_suite(script):
 				scripts.append(script)
 
 	GdUnitSignals.instance().gdunit_event.emit(GdUnitEventTestDiscoverStart.new())

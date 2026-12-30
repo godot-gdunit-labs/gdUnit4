@@ -1,6 +1,8 @@
 @abstract class_name GdUnitCommandTestSession
 extends GdUnitBaseCommand
 
+## The benchmarks of the selection, they run after the tests.
+var benchmark_cases: Array[GdUnitTestCase]
 var _current_runner_process_id: int
 var _is_debug: bool
 var _is_fail_fast: bool
@@ -83,12 +85,20 @@ static func force_pause_scene() -> bool:
 	return false
 
 
-func execute(...parameters: Array) -> void:
-	is_running = true
-	var tests_to_execute: Array[GdUnitTestCase] = parameters[0]
-	_is_debug = parameters[1]
+func is_session_active() -> bool:
+	return is_running and (EditorInterface.is_playing_scene() if _is_debug else _is_valid_runner_process(_current_runner_process_id))
 
-	_prepare_test_session(GdUnitBenchmarkScanner.without_benchmarks(tests_to_execute))
+
+func execute(...parameters: Array) -> void:
+	var selected_cases: Array[GdUnitTestCase] = parameters[0]
+	_is_debug = parameters[1]
+	benchmark_cases = selected_cases.filter(GdUnitBenchmarkScanner.is_benchmark_case)
+	var tests_to_execute := GdUnitBenchmarkScanner.without_benchmarks(selected_cases)
+	if tests_to_execute.is_empty():
+		return
+
+	is_running = true
+	_prepare_test_session(tests_to_execute)
 	if _is_debug:
 		EditorInterface.play_custom_scene("res://addons/gdUnit4/src/core/runners/GdUnitTestRunner.tscn")
 	else:

@@ -34,14 +34,20 @@ func _init(run_environment: GdUnitBenchmarkEnvironment, suite_tables: Array[GdUn
 
 
 func to_text() -> String:
-	var sections: Array[String] = [header()]
-	for table in tables:
-		sections.append("%s\n%s" % [table.resource_path, table.to_text()])
+	var sections: Array[String] = [results_text()]
 	if not hints().is_empty():
 		sections.append("Hints\n" + hints_text().indent("  "))
 	if not tables.is_empty():
 		sections.append("Legend\n" + legend_text().indent("  "))
 	return "\n\n".join(sections) + "\n"
+
+
+## The header and the tables, without hints and legend.
+func results_text() -> String:
+	var sections: Array[String] = [header()]
+	for table in tables:
+		sections.append("%s\n%s" % [table.resource_path, table.to_text()])
+	return "\n\n".join(sections)
 
 
 func header() -> String:

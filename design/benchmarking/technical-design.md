@@ -481,7 +481,8 @@ Editor:
 - Writers: `report.md`, `report.html` (single page), `report.csv` (nanoseconds, parameter columns with prefix
   `parameter_`), `results.json`.
 - `GdUnitBenchmarkConsole`: bottom panel tab, `RichTextLabel` with monospace font, rebuilt on `BENCHMARK_AFTER`, hints
-  and legend on `SESSION_CLOSE`.
+  and legend on `SESSION_CLOSE`. Follows the rows while running, shows the last table at the end. Results after
+  `SESSION_CLOSE` are ignored, a killed runner may leave some.
 
 Inspector:
 

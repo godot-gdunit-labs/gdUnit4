@@ -143,6 +143,9 @@ Tests: `addons/gdUnit4/test/benchmark/`, discovery fixtures in `test/benchmark/r
 - The executor reads the configuration and resolves the parameters from the script again, the combination by
   `attribute_index`. A different combination count than the discovery fails the case.
 - Validation errors fail the case in the executor without running it. The discovery only builds the display name.
+- Values: `default_args` of `get_script_method_list()` (constants folded), `null` for others: signature text by
+  `GdUnitExpressionRunner`, once. `input` stays the function name, `parameters` the text (`parameters_source`).
+- `setup()` is read like a function, only `do_skip` / `skip_reason` take effect. `check_baselines` keeps the first.
 
 ### Parameters
 

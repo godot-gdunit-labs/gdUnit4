@@ -129,6 +129,9 @@ func _load_is_test_suite(resource_path: String) -> Script:
 
 
 func load_suite(script: GDScript, tests: Array[GdUnitTestCase]) -> GdUnitTestSuite:
+	if GdUnitBenchmarkScanner.is_benchmark_suite(script):
+		return _reject_benchmark_suite(script)
+
 	var test_suite: GdUnitTestSuite = script.new()
 	var first_test: GdUnitTestCase = tests.front()
 	test_suite.set_name(first_test.suite_name)
@@ -159,6 +162,16 @@ func load_suite(script: GDScript, tests: Array[GdUnitTestCase]) -> GdUnitTestSui
 			var attribute: TestCaseAttribute = test_attribute.clone()
 			test_suite.add_child(GdUnitTestCaseImpl.new(test, attribute, parameter_resolver))
 	return test_suite
+
+
+func _reject_benchmark_suite(script: GDScript) -> GdUnitTestSuite:
+	var message := "'%s' is a benchmark suite, it can't run as test suite." % script.resource_path
+	push_error(message)
+	var skipped_suite := GdUnitTestSuite.new()
+	skipped_suite.set_name(parse_test_suite_name(script))
+	skipped_suite.__is_skipped = true
+	skipped_suite.__skip_reason = message
+	return skipped_suite
 
 
 func _build_test_attribute(script: GDScript, fd: GdFunctionDescriptor) -> TestCaseAttribute:

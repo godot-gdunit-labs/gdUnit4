@@ -288,6 +288,24 @@ func test_build_test_attribute_rejects_fuzzer_after_config_argument() -> void:
 		"Fuzzer argument 'fuzzer_value' must be declared before the test config argument(s) [\"do_skip\"].")
 
 
+func test_load_suite_rejects_benchmark_suites() -> void:
+	var path := "res://addons/gdUnit4/test/benchmark/resources/mixed/MixedBenchmark.gd"
+	var script: GDScript = load(path)
+	var message := "'%s' is a benchmark suite, it can't run as test suite." % path
+	var loaded: Array[GdUnitTestSuite] = []
+
+	assert_error(
+		func() -> void:
+			loaded.append(GdUnitTestSuiteScanner.new().load_suite(script, [GdUnitTestCase.from(path, path, 8, "test_looks_like_a_test")]))
+	).is_push_error(message)
+
+	var test_suite: GdUnitTestSuite = auto_free(loaded[0])
+	assert_str(test_suite.name).is_equal("MixedBenchmark")
+	assert_bool(test_suite.__is_skipped).is_true()
+	assert_str(test_suite.__skip_reason).is_equal(message)
+	assert_int(test_suite.get_child_count()).is_equal(0)
+
+
 func test_scan_test_suite_exclude_non_test_suites() -> void:
 	var scanner: GdUnitTestSuiteScanner = GdUnitTestSuiteScanner.new()
 	var test_suites := scanner.scan("res://addons/gdUnit4/test/core/resources/scan_testsuite_inheritance/plugin/")

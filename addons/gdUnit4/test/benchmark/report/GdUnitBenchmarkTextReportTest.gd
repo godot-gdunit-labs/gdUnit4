@@ -47,7 +47,7 @@ func test_to_text_without_hints() -> void:
 
 
 func test_to_text_without_results() -> void:
-	assert_str(GdUnitBenchmarkTextReport.new(_environment(), []).to_text()).is_equal("\n".join([
+	assert_str(GdUnitBenchmarkTextReport.new(Helper.environment(), []).to_text()).is_equal("\n".join([
 		"GdUnit4 v7.0.0, Windows 11 (10.0.26200)",
 		"AMD Ryzen 9 7950X, 32 logical cores",
 		"Godot v4.7.2.stable (editor, debug), headless",
@@ -58,14 +58,14 @@ func test_to_text_without_results() -> void:
 
 #region header
 func test_header_with_debugger() -> void:
-	var environment := _environment()
+	var environment: GdUnitBenchmarkEnvironment = Helper.environment()
 	environment.debugger_active = true
 
 	assert_str(_godot_line(environment)).is_equal("Godot v4.7.2.stable (editor, debug), debugger, headless")
 
 
 func test_header_of_a_release_template() -> void:
-	var environment := _environment()
+	var environment: GdUnitBenchmarkEnvironment = Helper.environment()
 	environment.editor_build = false
 	environment.debug_build = false
 	environment.headless = false
@@ -80,7 +80,7 @@ func test_header_operating_system(os_name: String, version: String, alias: Strin
 	["Linux", "24.04", "24.04", "Linux 24.04"],
 	["Web", "", "", "Web "],
 ]) -> void:
-	var environment := _environment()
+	var environment: GdUnitBenchmarkEnvironment = Helper.environment()
 	environment.os_name = os_name
 	environment.os_version = version
 	environment.os_version_alias = alias
@@ -95,7 +95,7 @@ func test_no_hints() -> void:
 
 
 func test_hint_active_debugger() -> void:
-	var environment := _environment()
+	var environment: GdUnitBenchmarkEnvironment = Helper.environment()
 	environment.debugger_active = true
 
 	assert_dict(GdUnitBenchmarkTextReport.new(environment, []).hints()).is_equal({
@@ -144,7 +144,7 @@ func test_legend_shows_columns_and_units_of_all_tables() -> void:
 	var slow: GdUnitBenchmarkResult = Helper.result("bench_find", { "text": "a" }, [5_000_000_000.0], true)
 	var tables: Array[GdUnitBenchmarkTable] = [GdUnitBenchmarkTable.new([fast]), GdUnitBenchmarkTable.new([slow])]
 
-	assert_array(GdUnitBenchmarkTextReport.new(_environment(), tables).legend().keys()) \
+	assert_array(GdUnitBenchmarkTextReport.new(Helper.environment(), tables).legend().keys()) \
 		.contains_exactly(["size", "text", "Mean", "Error", "StdDev", "Ratio", "RatioSD", "N", "1 ns", "1 s"])
 
 
@@ -162,19 +162,4 @@ func _godot_line(environment: GdUnitBenchmarkEnvironment) -> String:
 
 
 func _report(results: Array[GdUnitBenchmarkResult]) -> GdUnitBenchmarkTextReport:
-	return GdUnitBenchmarkTextReport.new(_environment(), [GdUnitBenchmarkTable.new(results)])
-
-
-func _environment() -> GdUnitBenchmarkEnvironment:
-	return GdUnitBenchmarkEnvironment.deserialize({
-		"gdunit4": "v7.0.0",
-		"godot": "v4.7.2.stable",
-		"editor": true,
-		"debug": true,
-		"os": "Windows",
-		"os_version": "10.0.26200",
-		"os_version_alias": "11 (build 26200)",
-		"cpu": "AMD Ryzen 9 7950X",
-		"cpu_count": 32,
-		"headless": true,
-	})
+	return GdUnitBenchmarkTextReport.new(Helper.environment(), [GdUnitBenchmarkTable.new(results)])

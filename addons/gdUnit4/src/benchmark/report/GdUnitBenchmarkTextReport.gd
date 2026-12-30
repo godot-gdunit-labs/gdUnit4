@@ -37,9 +37,11 @@ func to_text() -> String:
 	var sections: Array[String] = [header()]
 	for table in tables:
 		sections.append("%s\n%s" % [table.resource_path, table.to_text()])
-	sections.append(_hints_text())
-	sections.append(_legend_text())
-	return "\n\n".join(sections.filter(func(section: String) -> bool: return not section.is_empty())) + "\n"
+	if not hints().is_empty():
+		sections.append("Hints\n" + hints_text().indent("  "))
+	if not tables.is_empty():
+		sections.append("Legend\n" + legend_text().indent("  "))
+	return "\n\n".join(sections) + "\n"
 
 
 func header() -> String:
@@ -88,23 +90,28 @@ func legend() -> Dictionary[String, String]:
 	return meanings
 
 
-func _hints_text() -> String:
-	var text := ""
+func hints_text() -> String:
+	var lines := PackedStringArray()
 	var hints_by_title := hints()
 	for title in hints_by_title:
-		text += "\n  %s\n    %s" % [title, "\n    ".join(hints_by_title[title])]
-	return "" if text.is_empty() else "Hints" + text
+		@warning_ignore("return_value_discarded")
+		lines.append(title)
+		for hint in hints_by_title[title]:
+			@warning_ignore("return_value_discarded")
+			lines.append("  " + hint)
+	return "\n".join(lines)
 
 
-func _legend_text() -> String:
+func legend_text() -> String:
 	var meanings := legend()
 	var width := 0
 	for name in meanings:
 		width = maxi(width, name.length())
-	var text := ""
+	var lines := PackedStringArray()
 	for name in meanings:
-		text += "\n  %s : %s" % [name.rpad(width), meanings[name]]
-	return "" if text.is_empty() else "Legend" + text
+		@warning_ignore("return_value_discarded")
+		lines.append("%s : %s" % [name.rpad(width), meanings[name]])
+	return "\n".join(lines)
 
 
 func _os_text() -> String:

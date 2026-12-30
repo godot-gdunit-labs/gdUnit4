@@ -52,6 +52,25 @@ func test_discover_tests_on_file() -> void:
 	assert_array(tests).has_size(12)
 
 
+func test_discover_tests_on_path_with_benchmark_suites() -> void:
+	var runner: GdUnitTestCIRunner = auto_free(GdUnitTestCIRunner.new())
+
+	runner.add_test_suite("res://addons/gdUnit4/test/benchmark/resources/mixed/")
+
+	assert_array(runner.discover_tests()).extractv(extr("test_name")).contains_exactly(["test_a", "test_b"])
+
+
+func test_discover_tests_by_config_with_benchmark_cases() -> void:
+	var runner: GdUnitTestCIRunner = auto_free(GdUnitTestCIRunner.new())
+	var test_suite := "res://addons/gdUnit4/test/benchmark/resources/mixed/MixedTestSuite.gd"
+	var benchmark_suite := "res://addons/gdUnit4/test/benchmark/resources/mixed/MixedBenchmark.gd"
+	var benchmark_case := GdUnitTestCase.from(benchmark_suite, benchmark_suite, 4, "bench_a")
+	benchmark_case.metadata = { "benchmark": true }
+	runner._runner_config.add_test_cases([benchmark_case, GdUnitTestCase.from(test_suite, test_suite, 4, "test_a")])
+
+	assert_array(runner.discover_tests()).extractv(extr("test_name")).contains_exactly(["test_a"])
+
+
 func test_discover_tests_on_path_and_skip_suite() -> void:
 	var runner: GdUnitTestCIRunner = auto_free(GdUnitTestCIRunner.new())
 
@@ -220,7 +239,7 @@ func test_free_runner_without_registered_session_runner() -> void:
 	var runner := GdUnitTestCIRunner.new()
 	Engine.remove_meta(GdUnitSettings.GDUNIT_RUNNER)
 
-	await assert_error(func() -> void: runner.free()).is_success()
+	assert_error(func() -> void: runner.free()).is_success()
 	var has_runner := Engine.has_meta(GdUnitSettings.GDUNIT_RUNNER)
 	Engine.set_meta(GdUnitSettings.GDUNIT_RUNNER, session_runner)
 	assert_bool(has_runner).is_false()

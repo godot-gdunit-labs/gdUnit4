@@ -11,7 +11,7 @@ Implementation of `api-specification.md`. Order of work: `implementation-plan.md
 3. Execution separate: no `GdUnitTestSuiteExecutor`, stages, `GdUnitExecutionContext`, `GdUnitTestCaseImpl`,
    `GdUnitEvent`, run signals of `GdUnitSignals`.
 4. Every test execution entry drops benchmark cases. `GdUnitTestSuiteScanner.load_suite` rejects benchmark scripts as
-   safety net.
+   safety net: `push_error` and an empty skipped suite, the run continues.
 5. Existing files change only at the touch points below. New touch points need user consent.
 
 ### Reused
@@ -42,7 +42,7 @@ Replaced by `GdUnitBenchmarkErrorLogger`.
 | `src/core/discovery/GdUnitTestDiscoverGuard.gd` | `discover`: accept benchmark suites                                                                                                     |
 | `src/core/parse/GdFunctionArgument.gd`          | Dictionary and array defaults with constants give an empty value instead of a script error                                              |
 | `src/core/GdUnitTestSuiteScanner.gd`            | `_load_is_test_suite` keeps benchmark suites, `load_suite` rejects them, `load_with_disabled_warnings` also disables `unused_parameter` |
-| `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` drops benchmark cases, `--benchmark` in help                                                                           |
+| `src/core/runners/GdUnitTestCIRunner.gd`        | `discover_tests` skips benchmark suites and drops benchmark cases of a configuration, `--benchmark` in help                             |
 | Editor test commands                            | Drop benchmark cases, disabled on benchmark items                                                                                       |
 | `bin/GdUnitCmdTool.gd`                          | `GdUnitBenchmarkCIRunner` on `--benchmark`                                                                                              |
 | `bin/GdUnitCopyLog.gd`                          | Log into the latest benchmark report on `--benchmark`                                                                                   |

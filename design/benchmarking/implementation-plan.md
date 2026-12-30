@@ -19,7 +19,7 @@ Feature issue: #1532.
 | 2    | #1534 | Result model, environment, events | 1          | #1556 |
 | 3    | #1535 | `GdUnitBenchmarkSuite`            | 0          | #1554 |
 | 4    | #1536 | Benchmark configuration           | 3          | #1574 |
-| 5    | #1537 | Parameters                        | 4          |       |
+| 5    | #1537 | Parameters                        | 4          | #1575 |
 | 6    | #1538 | Test execution filters            | 3          |       |
 | 7    | #1539 | Discovery                         | 5, 6       |       |
 | 8    | #1540 | Executor lifecycle                | 2, 7       |       |

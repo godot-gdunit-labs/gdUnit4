@@ -377,11 +377,13 @@ func init_gd_unit() -> void:
 func discover_tests() -> Array[GdUnitTestCase]:
 	var gdunit_test_discover_added := GdUnitSignals.instance().gdunit_test_discover_added
 
-	_test_cases = _runner_config.test_cases()
+	_test_cases = GdUnitBenchmarkScanner.without_benchmarks(_runner_config.test_cases())
 	var scanner := GdUnitTestSuiteScanner.new()
 	for path in _included_tests:
 		var scripts := scanner.scan(path)
 		for script in scripts:
+			if GdUnitBenchmarkScanner.is_benchmark_suite(script):
+				continue
 			GdUnitTestDiscoverer.discover_tests(
 				script,
 				func(test: GdUnitTestCase) -> void:

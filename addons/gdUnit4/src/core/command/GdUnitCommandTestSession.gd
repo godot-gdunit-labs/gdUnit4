@@ -88,7 +88,7 @@ func execute(...parameters: Array) -> void:
 	var tests_to_execute: Array[GdUnitTestCase] = parameters[0]
 	_is_debug = parameters[1]
 
-	_prepare_test_session(tests_to_execute)
+	_prepare_test_session(GdUnitBenchmarkScanner.without_benchmarks(tests_to_execute))
 	if _is_debug:
 		EditorInterface.play_custom_scene("res://addons/gdUnit4/src/core/runners/GdUnitTestRunner.tscn")
 	else:

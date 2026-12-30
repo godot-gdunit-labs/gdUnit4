@@ -13,6 +13,7 @@ func setup() -> void:
 
 
 func bench_run(_rounds := 2, _warmup := 1) -> void:
+	GdUnitBenchmarkFakeClock.advance(50_000)
 	_run("body")
 
 
@@ -23,6 +24,7 @@ func bench_script_error(_rounds := 2, _warmup := 1) -> void:
 
 
 func bench_no_error(_rounds := 1, _warmup := 0) -> void:
+	GdUnitBenchmarkFakeClock.advance(50_000)
 	printerr("printed error")
 	push_warning("a warning")
 

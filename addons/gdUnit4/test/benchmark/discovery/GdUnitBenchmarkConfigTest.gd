@@ -234,6 +234,22 @@ func test_call_arguments_without_arguments() -> void:
 #endregion
 
 
+#region argument declarations
+@warning_ignore("unused_parameter")
+func test_argument_declarations(function_name: String, declarations: Array, test_parameters := [
+	["bench_without_arguments", []],
+	["bench_configuration", ["rounds: int", "_warmup: int", "baseline: bool", "do_skip: bool", "skip_reason: String", "parameters: Dictionary"]],
+	["bench_typed_defaults", ["values: Array[int]", "_rounds: int", "input: Callable"]],
+	["bench_untyped", ["values", "_input", "rounds"]],
+	["bench_shadowing", ["size: Array[int]", "_input: Callable"]],
+	["bench_inner_class", ["level: Level", "_input: Callable"]],
+	["bench_typed_dictionary", ["lookup: Dictionary[String, Array]", "_input: Callable"]],
+	["bench_multi_line", ["_values: Array", "_skip_reason: String", "_input: Callable", "_parameters: Dictionary"]],
+]) -> void:
+	assert_array(_config(RESOURCES + "SignatureBenchmark.gd", function_name).argument_declarations()).contains_exactly(declarations)
+#endregion
+
+
 #region suite check
 func test_virtual_methods_in_suite_fail() -> void:
 	assert_array(GdUnitBenchmarkConfig.suite_errors(_load(VIRTUAL_SUITE))).contains_exactly(_virtual_errors())

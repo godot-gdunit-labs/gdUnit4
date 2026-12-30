@@ -22,7 +22,7 @@ Feature issue: #1532.
 | 5    | #1537 | Parameters                        | 4          | #1575 |
 | 6    | #1538 | Test execution filters            | 3          | #1576 |
 | 7    | #1539 | Discovery                         | 5, 6       | #1577 |
-| 8    | #1540 | Executor lifecycle                | 2, 7       |       |
+| 8    | #1540 | Executor lifecycle                | 2, 7       | #1578 |
 | 9    | #1541 | Measurement                       | 8          |       |
 | 10   | #1542 | Async benchmarks                  | 9          |       |
 | 11   | #1543 | Text report                       | 2          |       |

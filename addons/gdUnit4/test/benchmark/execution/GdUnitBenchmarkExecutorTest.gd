@@ -37,8 +37,8 @@ func test_lifecycle_order() -> void:
 	await _execute(LifecycleBenchmark)
 
 	assert_array(LifecycleBenchmark.calls).contains_exactly([
-		"enter size=1", "setup", "setup done", "run", "run", "run", "cleanup", "cleanup done",
-		"enter size=2", "setup", "setup done", "run", "run", "run", "cleanup", "cleanup done",
+		"enter size=1", "setup", "setup done", "run", "run", "run", "run", "cleanup", "cleanup done",
+		"enter size=2", "setup", "setup done", "run", "run", "run", "run", "cleanup", "cleanup done",
 	])
 
 
@@ -90,7 +90,7 @@ func test_measured_result() -> void:
 	assert_bool(result.baseline).is_true()
 	assert_int(result.rounds).is_equal(2)
 	assert_int(result.warmup).is_equal(1)
-	assert_array(result.samples()).contains_exactly([10_000.0, 10_000.0])
+	assert_array(result.samples()).contains_exactly([100_000_000.0, 100_000_000.0])
 	assert_str(result.error).is_empty()
 
 
@@ -185,19 +185,19 @@ func test_push_error_fails(error_in: String, calls: Array, test_parameters := [
 	["setup", ["member", "setup", "setup after await", "cleanup"]],
 	["setup after await", ["member", "setup", "setup after await", "cleanup"]],
 	["body", ["member", "setup", "setup after await", "body", "cleanup"]],
-	["cleanup", ["member", "setup", "setup after await", "body", "body", "body", "cleanup"]],
+	["cleanup", ["member", "setup", "setup after await", "body", "body", "body", "body", "cleanup"]],
 ]) -> void:
 	ErrorBenchmark.error_in = error_in
 
 	var results := await _execute(ErrorBenchmark, "bench_run")
 
-	_assert_failed(results[0], ["_run() at %s:41: error in %s" % [ERROR_SUITE, error_in]])
+	_assert_failed(results[0], ["_run() at %s:43: error in %s" % [ERROR_SUITE, error_in]])
 
 
 func test_script_error_fails() -> void:
 	var results := await _execute(ErrorBenchmark, "bench_script_error")
 
-	_assert_failed(results[0], ["bench_script_error() at %s:22: Cannot call method 'queue_free' on a null value." % ERROR_SUITE])
+	_assert_failed(results[0], ["bench_script_error() at %s:23: Cannot call method 'queue_free' on a null value." % ERROR_SUITE])
 	assert_array(ErrorBenchmark.calls).contains_exactly(["member", "setup", "setup after await", "script error", "cleanup"])
 
 

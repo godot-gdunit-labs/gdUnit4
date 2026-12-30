@@ -2,6 +2,7 @@ class_name GdUnitBenchmarkMeasurementTest
 extends GdUnitTestSuite
 
 const MeasuredBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/MeasuredBenchmark.gd")
+const SignatureBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/SignatureBenchmark.gd")
 
 var _suite: MeasuredBenchmark
 var _logger: GdUnitBenchmarkErrorLogger
@@ -22,24 +23,187 @@ func after_test() -> void:
 	OS.remove_logger(_logger)
 
 
+#region calibration
+@warning_ignore("unused_parameter")
+func test_calibration(duration_usec: int, n: int, calls: int, test_parameters := [
+	[1, 50_000, 111_111 + 5 * 50_000],
+	[400, 125, 1111 + 5 * 125],
+	[500, 100, 111 + 5 * 100],
+	[49_999, 2, 11 + 5 * 2],
+	[50_000, 1, 1 + 5],
+	[900_000, 1, 1 + 5],
+]) -> void:
+	_suite.duration_usec = duration_usec
+
+	var result := await _measure("bench_call")
+
+	assert_int(result.n).is_equal(n)
+	assert_int(_suite.calls).is_equal(calls)
+	assert_array(result.samples()).contains_exactly([duration_usec * 1000.0, duration_usec * 1000.0, duration_usec * 1000.0])
+
+
 func test_warmup_rounds_are_dropped() -> void:
 	var result := await _measure("bench_growing")
 
-	assert_array(result.samples()).contains_exactly([3000.0, 4000.0, 5000.0])
-	assert_int(result.n).is_equal(1)
-	assert_int(_suite.calls).is_equal(5)
+	assert_array(result.samples()).contains_exactly([50_004_000.0, 50_005_000.0, 50_006_000.0])
+#endregion
 
 
-func test_stops_at_the_first_round_with_an_error() -> void:
-	var result := await _measure("bench_error_in_second_round")
+#region overhead
+func test_overhead_per_round() -> void:
+	_suite.duration_usec = 500
 
+	var result := await _measure("bench_call", GdUnitBenchmarkFakeClock.new(2))
+
+	assert_int(result.n).is_equal(100)
+	assert_float(result.overhead_ns).is_equal(20.0)
+	assert_array(result.samples()).contains_exactly([500_000.0, 500_000.0, 500_000.0])
+
+
+func test_overhead_per_call_with_input() -> void:
+	_suite.duration_usec = 500
+
+	var result := await _measure("bench_input", GdUnitBenchmarkFakeClock.new(2))
+
+	assert_int(result.n).is_equal(100)
+	assert_float(result.overhead_ns).is_equal(2000.0)
+	assert_array(result.samples()).contains_exactly([500_000.0])
+
+
+func test_faster_than_overhead_is_zero() -> void:
+	_suite.duration_usec = -100
+
+	var result := await _measure("bench_input", GdUnitBenchmarkFakeClock.new(1000))
+
+	assert_float(result.overhead_ns).is_equal(1_000_000.0)
+	assert_array(result.samples()).contains_exactly([0.0])
+
+
+func test_overhead_copy_is_freed() -> void:
+	var orphan_nodes := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+
+	await _measure("bench_growing")
+
+	assert_float(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)).is_equal(orphan_nodes)
+
+
+@warning_ignore("unused_parameter")
+func test_overhead_copy_of_signature(function_name: String, test_parameters := [
+	["bench_without_arguments"],
+	["bench_configuration"],
+	["bench_typed_defaults"],
+	["bench_untyped"],
+	["bench_shadowing"],
+	["bench_inner_class"],
+	["bench_typed_dictionary"],
+	["bench_multi_line"],
+]) -> void:
+	for warning: String in ["unused_parameter", "untyped_declaration", "shadowed_variable"]:
+		ProjectSettings.set_setting("debug/gdscript/warnings/" + warning, 2)
+	ProjectSettings.settings_changed.emit()
+	var suite: GdUnitBenchmarkSuite = auto_free(SignatureBenchmark.new())
+	add_child(suite)
+
+	var result := await _measure(function_name, GdUnitBenchmarkFakeClock.new(50_000), suite)
+
+	assert_array(_logger.errors()).is_empty()
+	assert_float(result.overhead_ns).is_equal(50_000_000.0)
+	assert_array(result.samples()).is_not_empty()
+#endregion
+
+
+#region input
+func test_input_is_passed_and_freed() -> void:
+	_suite.duration_usec = 10_000
+
+	var result := await _measure("bench_input")
+
+	assert_array(result.samples()).contains_exactly([10_000_000.0])
+	# the overhead rounds call the input function too, but not the benchmark
+	assert_array(_suite.received_ids).has_size(1 + 10 + 5)
+	assert_array(_suite.input_ids).has_size(1 + 10 + 3 * 5 + 5).contains(_suite.received_ids)
+	for instance_id in _suite.input_ids:
+		assert_bool(is_instance_id_valid(instance_id)).is_false()
+	assert_int(_suite.get_child_count()).is_equal(0)
+
+
+func test_release() -> void:
+	var parent: Node = auto_free(Node.new())
+	var node := Node.new()
+	parent.add_child(node)
+	var object := Object.new()
+	var ref_counted := RefCounted.new()
+
+	for value: Variant in [node, object, ref_counted, null, 5, [1]]:
+		GdUnitBenchmarkMeasurement.release(value)
+
+	assert_bool(is_instance_valid(node)).is_false()
+	assert_int(parent.get_child_count()).is_equal(0)
+	assert_bool(is_instance_valid(object)).is_false()
+	assert_object(ref_counted).is_not_null()
+
+
+func test_release_freed_object() -> void:
+	var node := Node.new()
+	node.free()
+
+	GdUnitBenchmarkMeasurement.release(node)
+
+	assert_bool(_logger.has_errors()).is_false()
+#endregion
+
+
+#region default expressions
+func test_default_expressions_never_run() -> void:
+	var config := _config(MeasuredBenchmark, "bench_parameters")
+	var reads := MeasuredBenchmark.parameter_reads
+
+	await GdUnitBenchmarkMeasurement.new(GdUnitBenchmarkFakeClock.new(), _logger).run(_suite, config, { "size": [1] }, GdUnitBenchmarkResult.new())
+
+	assert_int(_suite.calls).is_equal(4)
+	assert_int(MeasuredBenchmark.parameter_reads).is_equal(reads)
+#endregion
+
+
+#region errors
+@warning_ignore("unused_parameter")
+func test_stops_after_the_round_with_an_error(function_name: String, calls: int, test_parameters := [
+	["bench_error_in_probe_call", 1],
+	["bench_error_in_calibration", 1 + 10],
+	["bench_error_in_second_round", 1 + 2],
+]) -> void:
+	var result := await _measure(function_name)
+
+	assert_bool(_logger.has_errors()).is_true()
+	assert_int(_suite.calls).is_equal(calls)
 	assert_array(result.samples()).is_empty()
-	assert_int(_suite.calls).is_equal(2)
+	assert_int(result.n).is_equal(0)
+#endregion
 
 
-func _measure(function_name: String) -> GdUnitBenchmarkResult:
-	var descriptor := GdScriptParser.new().get_function_descriptors(MeasuredBenchmark, [function_name])[0]
-	var config := GdUnitBenchmarkConfig.of(MeasuredBenchmark, descriptor)
+#region real clock
+@warning_ignore("unused_parameter")
+func test_real_clock(function_name: String, test_parameters := [["bench_fast"], ["bench_fast_input"]]) -> void:
+	var result := await _measure(function_name, GdUnitBenchmarkClock.new())
+
+	assert_int(result.n).is_greater(1000)
+	assert_float(result.overhead_ns).is_greater(0.0)
+	assert_array(result.samples()).has_size(2)
+	assert_float(result.statistics().mean).is_between(1.0, 50_000.0)
+#endregion
+
+
+func _measure(
+	function_name: String,
+	clock: GdUnitBenchmarkClock = GdUnitBenchmarkFakeClock.new(),
+	suite: GdUnitBenchmarkSuite = _suite) -> GdUnitBenchmarkResult:
+
 	var result := GdUnitBenchmarkResult.new()
-	await GdUnitBenchmarkMeasurement.new(GdUnitBenchmarkFakeClock.new(), _logger).run(_suite, config, {}, result)
+	var suite_script: GDScript = suite.get_script()
+	var config := _config(suite_script, function_name)
+	await GdUnitBenchmarkMeasurement.new(clock, _logger).run(suite, config, {}, result)
 	return result
+
+
+func _config(script: GDScript, function_name: String) -> GdUnitBenchmarkConfig:
+	return GdUnitBenchmarkConfig.of(script, GdScriptParser.new().get_function_descriptors(script, [function_name])[0])

@@ -71,6 +71,58 @@ func test_auto_free_objects_freeable() -> void:
 #endregion
 
 
+#region documented examples
+# The following tests verify the examples of the benchmark page
+# documentation/doc/_advanced_testing/benchmarking.md
+@warning_ignore("unused_parameter")
+func test_doc_benchmark_examples(file_name: String, benchmarks: Array, test_parameters := [
+	["SplitBenchmark.gd", ["bench_split"]],
+	["NodeLookupBenchmark.gd", ["bench_get_node", "bench_find_child"]],
+	["LabelBenchmark.gd", ["bench_add_100_labels"]],
+	["SortBenchmark.gd", ["bench_sort [size=10]", "bench_sort [size=1000]", "bench_sort_custom [size=10]", "bench_sort_custom [size=1000]"]],
+]) -> void:
+	var results := await _execute_doc_example(file_name)
+
+	assert_array(results).extract("display_name").contains_exactly(benchmarks)
+	for result in results:
+		assert_str(result.error).is_empty()
+		assert_int(result.state).is_equal(GdUnitBenchmarkResult.State.MEASURED)
+
+
+func test_doc_benchmark_compare_example() -> void:
+	var results := await _execute_doc_example("SortBenchmark.gd")
+
+	assert_array(results).extractv(extr("benchmark"), extr("parameters"), extr("baseline")).contains_exactly([
+		tuple("bench_sort", { "size": 10 }, true),
+		tuple("bench_sort", { "size": 1000 }, true),
+		tuple("bench_sort_custom", { "size": 10 }, false),
+		tuple("bench_sort_custom", { "size": 1000 }, false),
+	])
+
+
+func test_doc_benchmark_await_example() -> void:
+	var results := await _execute_doc_example("LabelBenchmark.gd")
+
+	assert_bool(results[0].is_async).is_true()
+
+
+func test_doc_benchmark_skip_example() -> void:
+	var is_headless := DisplayServer.get_name() == "headless"
+
+	var results := await _execute_doc_example("ViewportBenchmark.gd")
+
+	assert_int(results[0].state).is_equal(GdUnitBenchmarkResult.State.SKIPPED if is_headless else GdUnitBenchmarkResult.State.MEASURED)
+	assert_array(results[0].hints).is_equal(["Needs a display to render"] if is_headless else [])
+
+
+## Every reading of the clock takes 50 ms, so a round has one call only.
+func _execute_doc_example(file_name: String) -> Array[GdUnitBenchmarkResult]:
+	var path := "res://addons/gdUnit4/test/benchmark/resources/documentation/" + file_name
+	var script: GDScript = load(path)
+	return await GdUnitBenchmarkExecutor.new(GdUnitBenchmarkFakeClock.new(50_000)).execute(path, GdUnitBenchmarkScanner.discover(script))
+#endregion
+
+
 func _free_objects(objects: Array) -> void:
 	for obj: Variant in objects:
 		if obj is Node:

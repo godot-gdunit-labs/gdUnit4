@@ -47,15 +47,19 @@ func index_of(benchmark_case: GdUnitTestCase) -> int:
 	return found
 
 
-## The function name followed by the parameter values, e.g. [code]bench_find [size=10][/code].[br]
-## Without the instance id of objects, it is different in every process.
+## The value as text without the instance id of objects, it is different in every process.
+static func value_text(value: Variant) -> String:
+	return _instance_id.sub(str(value), "<$1>", true)
+
+
+## The function name followed by the parameter values, e.g. [code]bench_find [size=10][/code].
 func display_name(index: int) -> String:
 	if values.is_empty():
 		return _config.function_name
 	var pairs := PackedStringArray()
 	for key: String in _combinations[index]:
 		@warning_ignore("return_value_discarded")
-		pairs.append("%s=%s" % [key, _instance_id.sub(str(_combinations[index][key]), "<$1>", true)])
+		pairs.append("%s=%s" % [key, value_text(_combinations[index][key])])
 	return "%s [%s]" % [_config.function_name, ", ".join(pairs)]
 
 

@@ -453,8 +453,13 @@ Editor:
 ## Report
 
 - `GdUnitBenchmarkTable`: table of a suite per specification (columns, unit, decimals, right aligned, `NA`,
-  `skipped`, `?`).
-- `GdUnitBenchmarkTextReport`: header, tables, hints, legend. Used by console, CI, editor console.
+  `skipped`, `?`). Sets `ratio` and `ratio_sd` of its results, the baseline may run after the others.
+  - Rows grouped by equal parameter values. Values are compared as text without instance ids, the result of an editor
+    run has no objects.
+  - Unit: the largest one with the smallest mean above zero at 0.1 or more, three decimals give three digits.
+  - Parameter values: line breaks as space, cut after 40 characters.
+- `GdUnitBenchmarkTextReport`: header, tables, hints, legend. Used by console, CI, editor console. Hints come from the
+  result fields (`outliers`, `overhead_ns`, `is_async`, `error`), the stored `hints` hold the skip reason.
 - Writers: `report.md`, `report.html`, `report.csv`, `results.json`. `GdUnitFileAccess` creates
   `reports/benchmark_<n>/`, removes folders above `-rc`.
 - `GdUnitBenchmarkConsole`: bottom panel tab, `RichTextLabel` with monospace font, rebuilt on `BENCHMARK_AFTER`, hints

@@ -3,6 +3,7 @@ extends EditorPlugin
 
 var _gd_inspector: Control
 var _gd_console: Control
+var _benchmark_console: Control
 var _filesystem_context_menu: EditorContextMenuPlugin
 var _editor_context_menu: EditorContextMenuPlugin
 var _editor_code_context_menu: EditorContextMenuPlugin
@@ -32,6 +33,9 @@ func _enter_tree() -> void:
 	# Install the GdUnit Console
 	_gd_console = (load("res://addons/gdUnit4/src/ui/GdUnitConsole.tscn") as PackedScene).instantiate()
 	var control: Control = add_control_to_bottom_panel(_gd_console, "gdUnitConsole")
+	# Install the benchmark console
+	_benchmark_console = (load("res://addons/gdUnit4/src/benchmark/ui/GdUnitBenchmarkConsole.tscn") as PackedScene).instantiate()
+	add_control_to_bottom_panel(_benchmark_console, "gdUnitBenchmarks")
 	@warning_ignore("unsafe_method_access")
 	await _gd_console.setup_update_notification(control)
 	if GdUnit4CSharpApiLoader.is_api_loaded():
@@ -55,6 +59,9 @@ func _exit_tree() -> void:
 	if is_instance_valid(_gd_console):
 		remove_control_from_bottom_panel(_gd_console)
 		_gd_console.free()
+	if is_instance_valid(_benchmark_console):
+		remove_control_from_bottom_panel(_benchmark_console)
+		_benchmark_console.free()
 	var gdUnitTools: GDScript = load("res://addons/gdUnit4/src/core/GdUnitTools.gd")
 	@warning_ignore("unsafe_method_access")
 	gdUnitTools.dispose_all(true)

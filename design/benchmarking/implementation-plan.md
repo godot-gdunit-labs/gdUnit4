@@ -26,7 +26,7 @@ Feature issue: #1532.
 | 9    | #1541 | Measurement                       | 8          | #1579 |
 | 10   | #1542 | Async benchmarks                  | 9          | #1580 |
 | 11   | #1543 | Text report                       | 2          | #1581 |
-| 12   | #1544 | Report files                      | 11         |       |
+| 12   | #1544 | Report files                      | 11         | #1582 |
 | 13   | #1545 | Command line runner               | 10, 12     |       |
 | 14   | #1546 | Transport to the editor           | 2          |       |
 | 15   | #1547 | Editor run                        | 13, 14     |       |
@@ -79,7 +79,7 @@ Probes: step 7 first checks that `unused_parameter` disabled before `ResourceLoa
 first load, also in the editor runner process. Step 10 first checks that `callv` on an awaiting body returns
 `GDScriptFunctionState` on Godot 4.7, 4.7.2, 4.8. Results into the design.
 
-Step 18: `documentation/doc/_advanced_testing/benchmarking.md` covering the specification, `--benchmark` on the
+Step 18: `documentation/doc/_advanced_testing/benchmarking.md` covering the specification, `--gdunit-benchmark` on the
 command line page. Point out explicitly: the `input` value is freed by the executor after every call, no
 `auto_free()` for it (see "Input per call" of the specification).
 

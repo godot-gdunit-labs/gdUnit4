@@ -40,14 +40,19 @@ var _cmd_options := CmdOptions.new([
 var _report_root_path: String
 var _current_report_path: String
 var _debug_cmd_args := PackedStringArray()
+var _is_benchmark := false
 
 
 func _init() -> void:
 	set_report_directory(GdUnitFileAccess.current_dir() + "reports")
-	set_current_report_path()
 
 
 func _process(_delta: float) -> bool:
+	# ignore erros and exit quitly
+	if not apply_cmdline_args(get_cmdline_args()):
+		return true
+	set_current_report_path()
+
 	# check if reports exists
 	if not reports_available():
 		prints("no reports found")
@@ -58,13 +63,6 @@ func _process(_delta: float) -> bool:
 		write_report(NO_LOG_MESSAGE, "")
 		return true
 
-	# parse possible custom report path,
-	var cmd_parser := CmdArgumentParser.new(_cmd_options, "GdUnitCmdTool.gd")
-	# ignore erros and exit quitly
-	if cmd_parser.parse(get_cmdline_args(), true).is_error():
-		return true
-	CmdCommandHandler.new(_cmd_options).register_cb("-rd", set_report_directory)
-
 	var godot_log_file := scan_latest_godot_log()
 	var result := read_log_file_content(godot_log_file)
 	if result.is_error():
@@ -74,8 +72,24 @@ func _process(_delta: float) -> bool:
 	return true
 
 
+func apply_cmdline_args(cmd_args: PackedStringArray) -> bool:
+	_is_benchmark = cmd_args.has(GdUnitBenchmarkCIRunner.OPTION)
+	var result := CmdArgumentParser.new(_cmd_options, "GdUnitCopyLog.gd").parse(cmd_args, true)
+	if result.is_empty():
+		return true
+	if result.is_error():
+		return false
+	var commands: Array[CmdCommand] = []
+	for command: CmdCommand in result.value():
+		commands.append(command)
+	return CmdCommandHandler.new(_cmd_options).register_cb("-rd", set_report_directory).execute(commands).is_success()
+
+
 func set_current_report_path() -> void:
 	# scan for latest report directory
+	if _is_benchmark:
+		_current_report_path = GdUnitBenchmarkReportFiles.path_of(_report_root_path, GdUnitBenchmarkReportFiles.last_index(_report_root_path))
+		return
 	var iteration := GdUnitFileAccess.find_last_path_index(
 		_report_root_path, GdUnitConstants.REPORT_DIR_PREFIX
 	)
@@ -83,7 +97,7 @@ func set_current_report_path() -> void:
 
 
 func set_report_directory(path: String) -> void:
-	_report_root_path = path
+	_report_root_path = ProjectSettings.globalize_path(path)
 
 
 func get_log_report_html() -> String:
@@ -91,7 +105,7 @@ func get_log_report_html() -> String:
 
 
 func reports_available() -> bool:
-	return DirAccess.dir_exists_absolute(_report_root_path)
+	return DirAccess.dir_exists_absolute(_current_report_path)
 
 
 func scan_latest_godot_log() -> String:
@@ -135,7 +149,8 @@ func write_report(content: String, godot_log_file: String) -> GdUnitResult:
 		)
 	var report_html := LOG_FRAME_TEMPLATE.replace("${content}", content)
 	file.store_string(report_html)
-	_update_index_html(godot_log_file)
+	if not _is_benchmark:
+		_update_index_html(godot_log_file)
 	return GdUnitResult.success(file)
 
 

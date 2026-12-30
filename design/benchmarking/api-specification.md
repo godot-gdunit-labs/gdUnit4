@@ -172,12 +172,12 @@ Editor:
 Command line and CI:
 
 ```bash
-./addons/gdUnit4/runtest.sh --godot_binary /path/to/godot --benchmark -a res://test/benchmarks
+./addons/gdUnit4/runtest.sh --godot_binary /path/to/godot --gdunit-benchmark -a res://test/benchmarks
 ```
 
-- With `--benchmark`: `-a`, `-i`, `-rd`, `-rc`, `-help` as for tests.
+- With `--gdunit-benchmark`: `-a`, `-i`, `-rd`, `-rc`, `-help` as for tests.
 - Exit code `0` all measured or skipped, `100` one failed.
-- gdUnit4-action: `arguments: --benchmark`.
+- gdUnit4-action: `arguments: --gdunit-benchmark`.
 
 ## Report
 

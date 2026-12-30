@@ -1,0 +1,38 @@
+name: benchmarks
+
+run-name: ${{ github.ref_name }}-benchmarks
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+    inputs:
+      godot-version:
+        description: 'The Godot version to run the benchmarks with'
+        required: true
+        default: '4.7.2'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-24.04
+    name: '@Godot_${{ inputs.godot-version }}-stable'
+
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v7
+
+      - name: 'Run benchmarks'
+        uses: godot-gdunit-labs/gdUnit4-action@v1
+        with:
+          godot-version: ${{ inputs.godot-version }}
+          version: installed
+          paths: |
+            res://addons/gdUnit4/test/benchmarks/
+          arguments: '--gdunit-benchmark'
+          headless: true
+          publish-report: false
+          upload-report: false
+
+      - name: 'Show the report in the job summary'
+        run: cat reports/benchmark_1/report.md >> "$GITHUB_STEP_SUMMARY"

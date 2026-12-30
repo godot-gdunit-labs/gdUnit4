@@ -25,6 +25,8 @@ var input := ""
 var parameters_source := ""
 var do_skip := false
 var skip_reason := ""
+## The body contains an [code]await[/code].
+var is_async := false
 var errors := PackedStringArray()
 var _arguments: Array[String] = []
 var _signature := ""
@@ -35,6 +37,7 @@ static func of(script: GDScript, descriptor: GdFunctionDescriptor) -> GdUnitBenc
 	config.function_name = descriptor.name()
 	config.source_path = descriptor.source_path()
 	config.line = descriptor.begin_line()
+	config.is_async = descriptor.is_coroutine()
 	config._signature = _read_signature(script, descriptor)
 	config._read(script, _method_info(script, descriptor.name()), _default_sources(config._signature))
 	return config
@@ -188,7 +191,12 @@ func _check_without_default(arg_names: Array[String]) -> void:
 
 func _add_error(message: String) -> void:
 	@warning_ignore("return_value_discarded")
-	errors.append(format_error(function_name, source_path, line, message))
+	errors.append(error_message(message))
+
+
+## The message with function and line of the benchmark.
+func error_message(message: String) -> String:
+	return format_error(function_name, source_path, line, message)
 
 
 static func format_error(p_function_name: String, p_source_path: String, p_line: int, message: String) -> String:

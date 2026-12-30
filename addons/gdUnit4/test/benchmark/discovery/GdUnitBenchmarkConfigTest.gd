@@ -234,6 +234,19 @@ func test_call_arguments_without_arguments() -> void:
 #endregion
 
 
+#region async
+@warning_ignore("unused_parameter")
+func test_is_async(function_name: String, is_async: bool, test_parameters := [
+	["bench_one_await", true],
+	["bench_awaits_every_second_call", true],
+	["bench_await_in_lambda", true],
+	["bench_coroutine_without_await", false],
+	["bench_not_recognized", false],
+]) -> void:
+	assert_bool(_config(RESOURCES + "execution/AsyncBenchmark.gd", function_name).is_async).is_equal(is_async)
+#endregion
+
+
 #region argument declarations
 @warning_ignore("unused_parameter")
 func test_argument_declarations(function_name: String, declarations: Array, test_parameters := [

@@ -199,7 +199,7 @@ resolved dictionary). GDScript evaluates a default expression on every call with
 Two flags, both known before calibration: `has_input` from the configuration, `is_async` from
 `GdFunctionDescriptor.is_coroutine()` (`await` in the function body). Calibration and measurement run the same loop.
 
-One clock per round, sync without `input`:
+One clock per round, sync without `input` and N > 1:
 
 ```gdscript
 var start := _clock.now_usec()
@@ -208,7 +208,7 @@ for i in n:
 var round_usec := _clock.now_usec() - start
 ```
 
-One clock per call, with `input` or async, slot 0 holds the `input` value:
+One clock per call, with `input`, async or N = 1, slot 0 holds the `input` value:
 
 ```gdscript
 var round_usec := 0
@@ -217,9 +217,11 @@ for i in n:
         arguments[0] = input.call()
     var start := _clock.now_usec()
     var state: Variant = suite.callv(function_name, arguments)
-    if is_async and state != null:
+    if state != null:
         await state
     round_usec += _clock.now_usec() - start
+    if state != null and not is_async:
+        # error: await not recognized
     if has_input:
         _release(arguments[0])
         arguments[0] = null
@@ -232,7 +234,7 @@ the argument.
 #### Async
 
 The body is `-> void` (checked in "Cases"), so `callv` returns `null` or, on its first `await`, a
-`GDScriptFunctionState` (Godot 4.7.2):
+`GDScriptFunctionState` (Godot 4.7, 4.7.2, 4.8):
 
 - Only an `await` in the body itself suspends it. A coroutine called without `await` or an `await` inside a lambda
   returns `null`.
@@ -241,12 +243,12 @@ The body is `-> void` (checked in "Cases"), so `callv` returns `null` or, on its
 - An `await` behind a condition returns `null` and the state mixed, both measured right by the per call loop.
 - `!= null` is the whole check. `is GDScriptFunctionState` is a parse error, the type can't be named in GDScript.
 - `is_coroutine()` matches `await` per line and errs toward async (`await` in a lambda). It misses a line like
-  `await foo()  # await`. The probe call (see "Calibration") keeps the return value: a state on a sync benchmark is
+  `await foo()  # await`. The probe call (see "Calibration") runs the loop per call: a state on a sync benchmark is
   awaited and fails it.
 - Every state is awaited before `cleanup()`, a freed instance with a pending `await` gives no error, its rest never
   runs.
 - Awaited frames are measured, calibration usually ends at N = 1.
-- Overhead: the copy has no `await`, it runs the loop of the benchmark with `is_async` and never suspends.
+- Overhead: the copy has no `await`, it runs the loop of the benchmark and never suspends.
 
 Time per call: `max(0.0, round_usec * 1000.0 / n - overhead_ns)` ns.
 
@@ -329,8 +331,8 @@ Probe, Godot 4.7.2, 5 arguments:
 ### Calibration
 
 N = 1, ×10 until a round reaches 50 ms, then scaled to 50 ms. A single call above 50 ms: N = 1. Clock resolution then
-below 0.01 % of a round. The first round with N = 1 is the probe call: errors are checked right after it, its
-return value is kept (see "Async").
+below 0.01 % of a round. The first round with N = 1 is the probe call: errors are checked right after it, a
+returned state too (see "Async"). A probe call above 50 ms runs a second time, it may have loaded scripts or resources.
 
 ### Errors
 

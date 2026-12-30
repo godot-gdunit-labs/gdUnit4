@@ -19,6 +19,14 @@ func errors() -> PackedStringArray:
 	return collected
 
 
+func add_error(message: String) -> void:
+	_mutex.lock()
+	if not _errors.has(message):
+		@warning_ignore("return_value_discarded")
+		_errors.append(message)
+	_mutex.unlock()
+
+
 func _log_error(
 	_function: String,
 	_file: String,
@@ -35,11 +43,7 @@ func _log_error(
 	var frames := GdUnitStackTrace.from_script_backtraces(script_backtraces).get_frames()
 	if not frames.is_empty():
 		message = GdUnitBenchmarkConfig.format_error(frames[0]._function, frames[0]._source, frames[0]._line, message)
-	_mutex.lock()
-	if not _errors.has(message):
-		@warning_ignore("return_value_discarded")
-		_errors.append(message)
-	_mutex.unlock()
+	add_error(message)
 
 
 func _log_message(_message: String, _error: bool) -> void:

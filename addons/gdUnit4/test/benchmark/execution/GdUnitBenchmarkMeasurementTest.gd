@@ -2,6 +2,8 @@ class_name GdUnitBenchmarkMeasurementTest
 extends GdUnitTestSuite
 
 const MeasuredBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/MeasuredBenchmark.gd")
+const ASYNC_SUITE := "res://addons/gdUnit4/test/benchmark/resources/execution/AsyncBenchmark.gd"
+const AsyncBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/execution/AsyncBenchmark.gd")
 const SignatureBenchmark := preload("res://addons/gdUnit4/test/benchmark/resources/SignatureBenchmark.gd")
 
 var _suite: MeasuredBenchmark
@@ -30,8 +32,8 @@ func test_calibration(duration_usec: int, n: int, calls: int, test_parameters :=
 	[400, 125, 1111 + 5 * 125],
 	[500, 100, 111 + 5 * 100],
 	[49_999, 2, 11 + 5 * 2],
-	[50_000, 1, 1 + 5],
-	[900_000, 1, 1 + 5],
+	[50_000, 1, 2 + 5],
+	[900_000, 1, 2 + 5],
 ]) -> void:
 	_suite.duration_usec = duration_usec
 
@@ -42,10 +44,20 @@ func test_calibration(duration_usec: int, n: int, calls: int, test_parameters :=
 	assert_array(result.samples()).contains_exactly([duration_usec * 1000.0, duration_usec * 1000.0, duration_usec * 1000.0])
 
 
+func test_calibration_repeats_a_slow_first_call() -> void:
+	_suite.duration_usec = 500
+
+	var result := await _measure("bench_slow_first_call")
+
+	assert_int(result.n).is_equal(100)
+	assert_int(_suite.calls).is_equal(1 + 111 + 2 * 100)
+	assert_array(result.samples()).contains_exactly([500_000.0])
+
+
 func test_warmup_rounds_are_dropped() -> void:
 	var result := await _measure("bench_growing")
 
-	assert_array(result.samples()).contains_exactly([50_004_000.0, 50_005_000.0, 50_006_000.0])
+	assert_array(result.samples()).contains_exactly([50_005_000.0, 50_006_000.0, 50_007_000.0])
 #endregion
 
 
@@ -153,6 +165,51 @@ func test_release_freed_object() -> void:
 #endregion
 
 
+#region async
+@warning_ignore("unused_parameter")
+func test_async(function_name: String, n: int, samples: Array, test_parameters := [
+	["bench_one_await", 1, [60_000_000.0, 60_000_000.0]],
+	["bench_several_awaits", 1, [50_000_000.0, 50_000_000.0]],
+	# 5 ms per call on average
+	["bench_awaits_every_second_call", 10, [5_000_000.0]],
+	["bench_coroutine_without_await", 1, [50_000_000.0]],
+	["bench_await_in_lambda", 1, [50_000_000.0]],
+]) -> void:
+	var result := await _measure(function_name, GdUnitBenchmarkFakeClock.new(), _async_suite())
+
+	assert_array(_logger.errors()).is_empty()
+	assert_int(result.n).is_equal(n)
+	assert_array(result.samples()).contains_exactly(samples)
+
+
+func test_async_input_is_freed_after_the_awaited_call() -> void:
+	AsyncBenchmark.calls.clear()
+
+	await _measure("bench_input", GdUnitBenchmarkFakeClock.new(), _async_suite())
+
+	assert_array(AsyncBenchmark.calls).contains_exactly(["valid", "valid", "valid"])
+
+
+func test_error_after_await_stops() -> void:
+	var result := await _measure("bench_error_after_await", GdUnitBenchmarkFakeClock.new(), _async_suite())
+
+	assert_array(_logger.errors()).has_size(1)
+	assert_array(result.samples()).is_empty()
+
+
+func test_not_recognized_await_fails() -> void:
+	AsyncBenchmark.calls.clear()
+
+	var result := await _measure("bench_not_recognized", GdUnitBenchmarkFakeClock.new(), _async_suite())
+
+	assert_array(_logger.errors()).contains_exactly([
+		"bench_not_recognized() at %s:43: An 'await' was not recognized, write its line without a comment." % ASYNC_SUITE,
+	])
+	assert_array(AsyncBenchmark.calls).contains_exactly(["end"])
+	assert_array(result.samples()).is_empty()
+#endregion
+
+
 #region default expressions
 func test_default_expressions_never_run() -> void:
 	var config := _config(MeasuredBenchmark, "bench_parameters")
@@ -160,7 +217,7 @@ func test_default_expressions_never_run() -> void:
 
 	await GdUnitBenchmarkMeasurement.new(GdUnitBenchmarkFakeClock.new(), _logger).run(_suite, config, { "size": [1] }, GdUnitBenchmarkResult.new())
 
-	assert_int(_suite.calls).is_equal(4)
+	assert_int(_suite.calls).is_equal(5)
 	assert_int(MeasuredBenchmark.parameter_reads).is_equal(reads)
 #endregion
 
@@ -203,6 +260,12 @@ func _measure(
 	var config := _config(suite_script, function_name)
 	await GdUnitBenchmarkMeasurement.new(clock, _logger).run(suite, config, {}, result)
 	return result
+
+
+func _async_suite() -> GdUnitBenchmarkSuite:
+	var suite: GdUnitBenchmarkSuite = auto_free(AsyncBenchmark.new())
+	add_child(suite)
+	return suite
 
 
 func _config(script: GDScript, function_name: String) -> GdUnitBenchmarkConfig:

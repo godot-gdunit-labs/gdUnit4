@@ -23,7 +23,7 @@ Feature issue: #1532.
 | 6    | #1538 | Test execution filters            | 3          | #1576 |
 | 7    | #1539 | Discovery                         | 5, 6       | #1577 |
 | 8    | #1540 | Executor lifecycle                | 2, 7       | #1578 |
-| 9    | #1541 | Measurement                       | 8          |       |
+| 9    | #1541 | Measurement                       | 8          | #1579 |
 | 10   | #1542 | Async benchmarks                  | 9          |       |
 | 11   | #1543 | Text report                       | 2          |       |
 | 12   | #1544 | Report files                      | 11         |       |
@@ -77,7 +77,7 @@ Also tested:
 
 Probes: step 7 first checks that `unused_parameter` disabled before `ResourceLoader.load` suppresses the warning on
 first load, also in the editor runner process. Step 10 first checks that `callv` on an awaiting body returns
-`GDScriptFunctionState` on Godot 4.7, 4.7.1, 4.8 (4.7.2 verified, see "Async"). Results into the design.
+`GDScriptFunctionState` on Godot 4.7, 4.7.2, 4.8. Results into the design.
 
 Step 18: `documentation/doc/_advanced_testing/benchmarking.md` covering the specification, `--benchmark` on the
 command line page. Point out explicitly: the `input` value is freed by the executor after every call, no

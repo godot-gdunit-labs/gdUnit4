@@ -56,6 +56,7 @@ func _execute_case(script: GDScript, benchmark_case: GdUnitTestCase) -> GdUnitBe
 	var parameters := _parameters[benchmark_case.test_name]
 	var index := parameters.index_of(benchmark_case)
 	result.baseline = config.baseline
+	result.is_async = config.is_async
 	result.rounds = config.rounds
 	result.warmup = config.warmup
 	if index != -1:

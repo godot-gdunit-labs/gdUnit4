@@ -27,7 +27,7 @@ Feature issue: #1532.
 | 10   | #1542 | Async benchmarks                  | 9          | #1580 |
 | 11   | #1543 | Text report                       | 2          | #1581 |
 | 12   | #1544 | Report files                      | 11         | #1582 |
-| 13   | #1545 | Command line runner               | 10, 12     |       |
+| 13   | #1545 | Command line runner               | 10, 12     | #1583 |
 | 14   | #1546 | Transport to the editor           | 2          |       |
 | 15   | #1547 | Editor run                        | 13, 14     |       |
 | 16   | #1548 | Benchmark console                 | 11, 15     |       |

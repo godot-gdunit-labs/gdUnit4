@@ -39,3 +39,10 @@ func _receive_rpc_data(p_rpc: RPC) -> void:
 		GdUnitSignals.instance().gdunit_event.emit(event)
 		if event.type() == GdUnitEvent.SESSION_CLOSE and _server != null:
 			_server.disconnect_client(_client_id)
+		return
+	if p_rpc is RPCGdUnitBenchmarkEvent:
+		var rpc_benchmark_event: RPCGdUnitBenchmarkEvent = p_rpc
+		var benchmark_event := rpc_benchmark_event.event()
+		GdUnitBenchmarkSignals.instance().benchmark_event.emit(benchmark_event)
+		if benchmark_event.type == GdUnitBenchmarkEvent.Type.SESSION_CLOSE and _server != null:
+			_server.disconnect_client(_client_id)

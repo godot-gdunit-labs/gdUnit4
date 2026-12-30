@@ -32,7 +32,7 @@ Feature issue: #1532.
 | 15   | #1547 | Editor run                        | 13, 14     | #1585 |
 | 16   | #1548 | Benchmark console                 | 11, 15     | #1586 |
 | 17   | #1549 | Inspector                         | 7, 15      | #1587 |
-| 18   | #1550 | User documentation                | 13, 16, 17 |       |
+| 18   | #1550 | User documentation                | 13, 16, 17 | #1588 |
 | 19   | #1551 | Benchmarks of GdUnit4 itself      | 13         |       |
 
 ## Design sections and tests

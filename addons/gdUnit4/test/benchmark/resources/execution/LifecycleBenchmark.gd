@@ -16,7 +16,7 @@ func setup() -> void:
 
 func bench_run(_rounds := 2, _warmup := 1, _baseline := true, _parameters := {"size": [1, 2]}) -> void:
 	calls.append("run")
-	GdUnitBenchmarkFakeClock.advance(size * 5)
+	GdUnitBenchmarkFakeClock.advance(size * 50_000)
 
 
 func cleanup() -> void:

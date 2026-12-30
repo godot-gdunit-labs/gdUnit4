@@ -17,7 +17,7 @@ func setup() -> void:
 
 
 func bench_run(_rounds := 1, _warmup := 0) -> void:
-	pass
+	GdUnitBenchmarkFakeClock.advance(50_000)
 
 
 func cleanup() -> void:

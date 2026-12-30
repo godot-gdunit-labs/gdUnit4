@@ -27,6 +27,7 @@ var do_skip := false
 var skip_reason := ""
 var errors := PackedStringArray()
 var _arguments: Array[String] = []
+var _signature := ""
 
 
 static func of(script: GDScript, descriptor: GdFunctionDescriptor) -> GdUnitBenchmarkConfig:
@@ -34,7 +35,8 @@ static func of(script: GDScript, descriptor: GdFunctionDescriptor) -> GdUnitBenc
 	config.function_name = descriptor.name()
 	config.source_path = descriptor.source_path()
 	config.line = descriptor.begin_line()
-	config._read(script, _method_info(script, descriptor.name()), _default_sources(script, descriptor))
+	config._signature = _read_signature(script, descriptor)
+	config._read(script, _method_info(script, descriptor.name()), _default_sources(config._signature))
 	return config
 
 
@@ -95,6 +97,26 @@ func call_arguments(instance: Object, parameters: Dictionary = {}) -> Array:
 	for argument in _arguments:
 		arguments.append(values.get(argument))
 	return arguments
+
+
+## The declared arguments without their default values, [code]rounds: int[/code] for [code]rounds := 10[/code].
+func argument_declarations() -> PackedStringArray:
+	var declarations := PackedStringArray()
+	var parser := GdScriptParser.new()
+	var remaining := _signature.substr(_signature.find("(") + 1)
+	var argument := ","
+	while argument.ends_with(","):
+		argument = parser._parse_end_function(remaining)
+		remaining = remaining.substr(argument.length())
+		var declaration := argument.left(-1).get_slice("=", 0).strip_edges()
+		if declaration.ends_with(":"):
+			var argument_name := declaration.trim_suffix(":").strip_edges()
+			var type: int = ARGUMENT_TYPES[argument_name.trim_prefix("_")]
+			declaration = "%s: %s" % [argument_name, type_string(type)]
+		if not declaration.is_empty():
+			@warning_ignore("return_value_discarded")
+			declarations.append(declaration)
+	return declarations
 
 
 func _read(script: GDScript, method: Dictionary, sources: Dictionary) -> void:
@@ -184,16 +206,18 @@ static func _has_script_method(script: GDScript, method_name: String) -> bool:
 	return not _method_info(script, method_name).is_empty()
 
 
-static func _default_sources(script: GDScript, descriptor: GdFunctionDescriptor) -> Dictionary:
-	var sources := {}
+static func _read_signature(script: GDScript, descriptor: GdFunctionDescriptor) -> String:
 	var source_script := script
 	while source_script != null and source_script.resource_path != descriptor.source_path():
 		source_script = source_script.get_base_script()
 	if source_script == null or descriptor.begin_line() < 1:
-		return sources
-	var parser := GdScriptParser.new()
-	var rows := source_script.source_code.split("\n")
-	for argument in parser._parse_function_arguments(parser.extract_func_signature(rows, descriptor.begin_line() - 1)):
+		return ""
+	return GdScriptParser.new().extract_func_signature(source_script.source_code.split("\n"), descriptor.begin_line() - 1)
+
+
+static func _default_sources(signature: String) -> Dictionary:
+	var sources := {}
+	for argument in GdScriptParser.new()._parse_function_arguments(signature):
 		if argument["value"] != GdFunctionArgument.UNDEFINED:
 			sources[argument["name"]] = argument["value"]
 	return sources

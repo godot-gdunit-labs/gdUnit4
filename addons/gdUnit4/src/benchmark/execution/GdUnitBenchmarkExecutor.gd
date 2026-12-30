@@ -92,7 +92,7 @@ func _run(
 	await suite.cleanup()
 	OS.remove_logger(logger)
 	for object: Variant in suite.__auto_free:
-		_release(object)
+		GdUnitBenchmarkMeasurement.release(object)
 	suite.free()
 	return _failed(result, logger.errors()) if logger.has_errors() else result
 
@@ -110,12 +110,6 @@ static func _skipped(result: GdUnitBenchmarkResult, reason: String) -> GdUnitBen
 	if not reason.is_empty():
 		result.hints = [reason]
 	return result
-
-
-static func _release(value: Variant) -> void:
-	if is_instance_valid(value) and not value is RefCounted:
-		var object: Object = value
-		object.free()
 
 
 static func _scene_tree() -> SceneTree:

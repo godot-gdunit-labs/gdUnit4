@@ -299,17 +299,19 @@ func __overhead(_values: Array, _parameters: Dictionary, _input: Callable) -> vo
     pass
 ```
 
-- Built by `GdUnitBenchmarkMeasurement` from the signature text (`GdScriptParser.extract_func_signature`), same
-  argument names, defaults removed: `name: T = value` gives `name: T`, `name = value` gives `name`, `name := value`
-  of a configuration argument gives its fixed type (`rounds`, `warmup`: `int`, `baseline`, `do_skip`: `bool`,
-  `input`: `Callable`, `parameters`: `Dictionary`, `skip_reason`: `String`).
+- Built by `GdUnitBenchmarkMeasurement` from `GdUnitBenchmarkConfig.argument_declarations()`, read from the signature
+  text (`GdScriptParser.extract_func_signature`), same argument names, defaults removed: `name: T = value` gives
+  `name: T`, `name = value` gives `name`, `name := value` of a configuration argument gives its fixed type (`rounds`,
+  `warmup`: `int`, `baseline`, `do_skip`: `bool`, `input`: `Callable`, `parameters`: `Dictionary`, `skip_reason`:
+  `String`).
 - Not from `GdFunctionArgument` (type as `int`, no class) or `get_script_method_list()` (an inner class argument
   gives `RefCounted`, Godot 4.7.2).
 - `extends` the suite script, so inner classes, `class_name` and `preload` constants of the suite resolve.
 - The suite overrides no Godot virtual method (see "Cases"). Member initializers of the suite still run, `@onready`
   does not, the instance never enters the tree.
 - One instance, not added to the tree, called with the same argument array, 3 rounds with the calibrated N, median.
-  Freed after the measurement.
+  Runs between calibration and warmup, freed right after.
+- `@warning_ignore` on the copy for unused, untyped and shadowing arguments, a project may treat them as errors.
 - Same loop and flags as the benchmark, the copy never suspends. Mean below 2 × overhead: hint "close to the call
   overhead".
 
